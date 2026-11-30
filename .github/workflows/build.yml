@@ -9,6 +9,11 @@ on:
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a GitHub Release for the version in DynamoMCP.csproj (tag v<version>)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,12 +28,13 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Check the tag matches the version in the project
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Read the version and check a pushed tag matches it
+        id: ver
         shell: pwsh
         run: |
           $ver = ([xml](Get-Content src/DynamoMCP/DynamoMCP.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          if ("v$ver" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $ver" }
+          "tag=v$ver" >> $env:GITHUB_OUTPUT
+          if ("${{ github.ref }}".StartsWith("refs/tags/v") -and "v$ver" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $ver" }
 
       - name: Build both Dynamo lines and lay out the packages
         shell: pwsh
@@ -45,11 +51,14 @@ jobs:
             release/*.zip
             release/*.exe
 
+      # Publishes on a pushed version tag, or from the Actions tab: build > Run workflow > tick "publish".
       - name: Publish the GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
         uses: softprops/action-gh-release@v2
         with:
-          name: Dynamo MCP ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Dynamo MCP ${{ steps.ver.outputs.tag }}
           body_path: CHANGELOG-latest.md
           files: |
             release/*.exe
