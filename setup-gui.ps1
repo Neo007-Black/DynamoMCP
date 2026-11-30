@@ -176,15 +176,25 @@ $btnSignIn = New-Object System.Windows.Forms.Button
 $btnSignIn.Text = "Test sign-in"
 $btnSignIn.SetBounds(484, 554, 92, 28)
 $form.Controls.Add($btnSignIn)
+# Remember a successful sign-in test, so the sign-in step isn't shown again (no login data is stored, only a date).
+$signedInFile = Join-Path $env:LOCALAPPDATA "DynamoMCP\claude-signed-in.txt"
 function Refresh-Chat([switch]$SignIn) {
     $c = & (Join-Path $here "check-claude.ps1") -SignIn:$SignIn
-    $lines = @($c.Messages)
-    if ($c.Claude -and $c.Git -and -not $SignIn) { $lines += "Sign in once with your own paid Claude account (Sign in to Claude), then Test sign-in." }
+    if ($SignIn -and $c.SignedIn -eq $true) {
+        try { New-Item -ItemType Directory -Force -Path (Split-Path $signedInFile) | Out-Null; Set-Content -Path $signedInFile -Value (Get-Date -Format "yyyy-MM-dd HH:mm") } catch { }
+    }
+    elseif ($SignIn -and $c.SignedIn -eq $false) { Remove-Item $signedInFile -ErrorAction SilentlyContinue }
+    $done = $c.Claude -and ($c.SignedIn -eq $true -or ($c.SignedIn -eq $null -and (Test-Path $signedInFile)))
+    $lines = @($c.Messages | Where-Object { $_ -notlike "Sign-in: OK*" })
+    if ($done) { $lines += "Signed in to Claude: ready to chat in Dynamo." }
+    elseif ($c.Claude -and $c.Git -and -not $SignIn) { $lines += "Sign in once with your own paid Claude account (Sign in to Claude), then Test sign-in." }
     elseif (-not ($c.Claude -and $c.Git)) { $lines += "Leave the box ticked and click Install: the setup installs what's missing." }
     $lblChat.Text = ($lines -join "`r`n")
     $lblChat.ForeColor = if ($c.Claude -and $c.Git -and $c.SignedIn -ne $false) { [System.Drawing.Color]::FromArgb(30, 120, 60) } else { [System.Drawing.Color]::FromArgb(170, 90, 20) }
     $btnSignIn.Enabled = [bool]$c.Claude
     $btnLogin.Enabled = [bool]$c.Claude
+    $btnLogin.Visible = -not $done
+    $c | Add-Member -NotePropertyName Done -NotePropertyValue ([bool]$done) -Force
     return $c
 }
 $btnSignIn.Add_Click({
@@ -373,7 +383,7 @@ $btnInstall.Add_Click({
         Refresh-Versions
         $c = $null
         try { $c = Refresh-Chat } catch { }
-        if ($chkChat.Checked -and $c -and $c.Claude) {
+        if ($chkChat.Checked -and $c -and $c.Claude -and -not $c.Done) {
             $r = [System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nTo use the Claude chat inside Dynamo, sign in to Claude once with your own paid Claude account.`n`nSign in now?", "Dynamo MCP", "YesNo", "Question")
             if ($r -eq "Yes") { Open-ClaudeLogin }
             return
