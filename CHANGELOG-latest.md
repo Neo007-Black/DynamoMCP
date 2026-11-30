@@ -2,7 +2,7 @@
 
 First public release. Created By TayZar.
 
-**Download:** `DynamoMCP-1.0.0-Setup.exe` (or the zip, then run `Setup.cmd`). Close Revit before installing.
+**Download:** `DynamoMCP-1.0.0-Setup.exe` below. Close Revit, run it, and follow the installer window (step by step in the README and `guide.html`).
 Windows may show "Windows protected your PC" because the installer isn't code-signed: choose More info > Run anyway.
 
 ### What's in it

@@ -52,6 +52,5 @@ jobs:
           name: Dynamo MCP ${{ github.ref_name }}
           body_path: CHANGELOG-latest.md
           files: |
-            release/*.zip
             release/*.exe
             guide.html
