@@ -13,6 +13,9 @@ Windows may show "Windows protected your PC" because the installer isn't code-si
 - Rules you control (`%APPDATA%\DynamoMCP\rules.json`): node order, ask-first tools, read-only mode, guidelines.
 - Built-in guidance library for the AI (general approaches for sheets, views, rooms, areas, grids, ramps, topo and more).
 - Update notifications: Dynamo MCP tells you when a newer release is on GitHub.
+- Security: the MCP server needs an access token (set up automatically for Claude Desktop and the chat panel),
+  and "ask first" actions open an Allow / Deny window in Dynamo that the AI can't click for you.
+- All-in-one setup: portable Git for Windows and Node.js are included; Claude Code is installed from claude.ai if missing.
 
 ### Needs
 - For the chat: a paid Claude plan, Git for Windows and Claude Code (installer checks these).
