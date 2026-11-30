@@ -81,7 +81,7 @@ namespace DynamoMCP
             "You are chatting inside Autodesk Dynamo (Revit). Use the dynamo tools to read and edit the open graph. " +
             "The person's rules are given below; follow them. Do not call get_rules or get_status unless you need something not given here. " +
             "Only call get_graph when the request depends on what is already on the canvas. " +
-            "When a tool needs the person's OK first, ask them in plain words and wait for their answer, then call it again with confirm: true. " +
+            "Some tools need the person's OK: when you call one, Dynamo shows them an Allow / Deny window. Say in one line what it will do just before calling it; if they deny it, do not retry, ask what they want instead. " +
             "If the request is unclear and a wrong guess would change what you build or remove existing work, do not guess: stop and ask. " +
             "Ask ONE question with two to four short options by ending your reply with a line in exactly this form: [[ask: the question | first option | second option | third option]]. " +
             "The question inside the marker is shown to the person, so do not repeat it elsewhere. Then wait for the answer. " +
@@ -760,7 +760,9 @@ namespace DynamoMCP
 
             string dir = ChatFolder();
             string mcp = Path.Combine(dir, "mcp.json");
-            File.WriteAllText(mcp, "{\"mcpServers\":{\"dynamo\":{\"type\":\"http\",\"url\":" + Json.Write(url) + "}}}", new UTF8Encoding(false));
+            // the access token goes in a header; the file sits in this user's own LOCALAPPDATA
+            File.WriteAllText(mcp, "{\"mcpServers\":{\"dynamo\":{\"type\":\"http\",\"url\":" + Json.Write(url) +
+                                   ",\"headers\":{\"Authorization\":" + Json.Write("Bearer " + Security.Token) + "}}}}", new UTF8Encoding(false));
 
             var a = new StringBuilder();
             a.Append("-p --output-format stream-json --verbose --include-partial-messages");
@@ -1591,6 +1593,7 @@ namespace DynamoMCP
                     {
                         wc.Encoding = Encoding.UTF8;
                         wc.Headers[HttpRequestHeader.ContentType] = "application/json";
+                        wc.Headers[HttpRequestHeader.Authorization] = "Bearer " + Security.Token;
                         string reply = wc.UploadString(url, "POST", body);
                         var o = Json.Parse(reply) as Dictionary<string, object>;
                         var result = G(o, "result") as Dictionary<string, object>;

@@ -36,6 +36,23 @@ namespace DynamoMCP
             try
             {
                 _dyn = new Dyn(viewLoadedParams);
+                _ui = viewLoadedParams.DynamoWindow.Dispatcher;
+                var dynamoWindow = viewLoadedParams.DynamoWindow;
+                // Ask-first tools wait for the person's click in this window (the AI can't approve itself).
+                Security.Approver = (name, title, details) =>
+                {
+                    bool ok = false;
+                    _ui.Invoke(new Action(() =>
+                    {
+                        var w = new ApprovalWindow(title, name, details);
+                        try { w.Owner = (_chat != null && _chat.IsVisible) ? (Window)_chat : dynamoWindow; } catch { }
+                        w.ShowDialog();
+                        ok = w.Allowed;
+                        Security.LastAlways = w.Always;
+                    }));
+                    return ok;
+                };
+                var unusedToken = Security.Token; // make sure the token file exists for the setup and scripts
                 int port = DefaultPort;
                 string env = Environment.GetEnvironmentVariable("DYNAMO_MCP_PORT");
                 int fromEnv;
@@ -90,6 +107,12 @@ namespace DynamoMCP
                     try { Clipboard.SetText(url); } catch { }
                 };
                 root.Items.Add(status);
+                var tokenItem = new MenuItem { Header = "Copy access token (for other AI apps)" };
+                tokenItem.Click += (s, e) =>
+                {
+                    try { Clipboard.SetText(Security.Token); } catch { }
+                };
+                root.Items.Add(tokenItem);
                 root.Items.Add(new MenuItem { Header = "Created By TayZar", IsEnabled = false });
                 _updateItem = new MenuItem { Header = "Update available", Visibility = Visibility.Collapsed, FontWeight = FontWeights.Bold };
                 _updateItem.Click += (s, e) =>

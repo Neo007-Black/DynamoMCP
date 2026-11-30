@@ -12,7 +12,7 @@ namespace DynamoMCP
     ///
     ///   read_only        true = only tools that change nothing are offered
     ///   disabled_tools   tools that are never offered
-    ///   ask_first_tools  tools that refuse until the AI asked the person and passes confirm: true
+    ///   ask_first_tools  tools that wait for the person to click Allow in a Dynamo window (Security.cs)
     ///   guidelines       how to build graphs; given to every AI client (get_status, get_rules)
     /// </summary>
     internal sealed class Rules
@@ -20,6 +20,7 @@ namespace DynamoMCP
         public bool ReadOnly;
         public bool Animate;
         public bool CheckUpdates = true;
+        public bool RequireToken = true;
         public string AnimationSpeed = "normal";
         public HashSet<string> Disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> AskFirst = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -124,6 +125,7 @@ namespace DynamoMCP
             if (from("read_only").TryGetValue("read_only", out v) && v is bool b) r.ReadOnly = b;
             if (from("animate").TryGetValue("animate", out v) && v is bool anim) r.Animate = anim;
             if (d.TryGetValue("check_updates", out v) && v is bool cu) r.CheckUpdates = cu;
+            if (d.TryGetValue("require_token", out v) && v is bool rt) r.RequireToken = rt;
             if (from("animation_speed").TryGetValue("animation_speed", out v) && v is string speed && speed.Trim() != "") r.AnimationSpeed = speed.Trim();
             foreach (var s in Strings(from("disabled_tools"), "disabled_tools")) r.Disabled.Add(s);
             foreach (var s in Strings(from("ask_first_tools"), "ask_first_tools")) r.AskFirst.Add(s);
@@ -174,8 +176,6 @@ namespace DynamoMCP
                 return "The person has turned off '" + t.Name + "' in Dynamo MCP's rules (" + FilePath + ").";
             if (ReadOnly && !t.ReadOnly)
                 return "Dynamo MCP is in read-only mode (read_only in " + FilePath + "), so '" + t.Name + "' can't change the graph. Tell the person what you would change instead.";
-            if (AskFirst.Contains(t.Name) && !a.Bool("confirm", false))
-                return "The person's rules say to ask before using '" + t.Name + "'. Tell them exactly what it will do, wait for their OK, then call it again with confirm: true.";
             return null;
         }
 

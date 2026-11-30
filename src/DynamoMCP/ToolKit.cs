@@ -22,19 +22,13 @@ namespace DynamoMCP
         public bool Destructive;
         public Func<Args, ToolResult> Run;
 
-        /// <param name="askFirst">The person's rules say to ask before this tool: add a 'confirm' argument and say so.</param>
+        /// <param name="askFirst">The person's rules say to ask before this tool: Dynamo shows them an Allow / Deny window.</param>
         public Dictionary<string, object> Describe(bool askFirst = false)
         {
             var schema = Schema;
             string description = Description;
             if (askFirst)
-            {
-                schema = new Dictionary<string, object>(Schema);
-                var props = new Dictionary<string, object>(Schema.TryGetValue("properties", out var p) ? (Dictionary<string, object>)p : new Dictionary<string, object>());
-                props["confirm"] = S.Bool("Set to true only after the person agreed to this action.");
-                schema["properties"] = props;
-                description += " ASK THE PERSON FIRST: explain what this will do, and pass confirm: true only after they agree.";
-            }
+                description += " NEEDS THE PERSON'S OK: when you call it, Dynamo shows them an Allow / Deny window. Tell them what it will do first; if they deny it, don't retry, ask what they want instead.";
             return new Dictionary<string, object>
             {
                 ["name"] = Name,

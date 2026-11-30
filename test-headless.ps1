@@ -149,13 +149,16 @@ if (-not $script:claude) {
 Say "  found: $script:claude"
 try { $ver = (& $script:claude --version 2>&1 | Out-String).Trim(); Say "  version: $ver" "Green" } catch { Say "  could not read the version: $($_.Exception.Message)" "Yellow" }
 
+$tokenFile = Join-Path $env:APPDATA "DynamoMCP\token.txt"
+$authHeaders = @{}
+if (Test-Path $tokenFile) { $authHeaders["Authorization"] = "Bearer " + (Get-Content $tokenFile -Raw).Trim() }
 # 2 --- MCP server
 Say ""
 Say "2. Dynamo MCP server (http://localhost:$Port/mcp)" "Cyan"
 $url = "http://localhost:$Port/mcp"
 try {
     $body = @{ jsonrpc = "2.0"; id = 1; method = "tools/list" } | ConvertTo-Json
-    $r = Invoke-RestMethod -Uri $url -Method Post -ContentType "application/json" -Body $body -TimeoutSec 10
+    $r = Invoke-RestMethod -Uri $url -Method Post -ContentType "application/json" -Body $body -TimeoutSec 10 -Headers $authHeaders
     $names = @($r.result.tools | ForEach-Object { $_.name })
     Say ("  OK: {0} tools offered (get_rules: {1}, get_status: {2})" -f $names.Count, ($names -contains "get_rules"), ($names -contains "get_status")) "Green"
 } catch {
@@ -165,7 +168,7 @@ try {
 }
 
 $cfgFile = Join-Path $work "mcp.json"
-Utf8 $cfgFile ('{"mcpServers":{"dynamo":{"type":"http","url":"' + $url + '"}}}')
+Utf8 $cfgFile ('{"mcpServers":{"dynamo":{"type":"http","url":"' + $url + '","headers":{"Authorization":"' + $authHeaders["Authorization"] + '"}}}}')
 $common = "--model $Model --strict-mcp-config --mcp-config `"$cfgFile`""
 
 # 3 --- one-shot JSON call through MCP

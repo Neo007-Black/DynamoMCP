@@ -60,6 +60,14 @@ Dynamo must have been opened at least once before you run the installer, so it c
 then a package, then Python), which actions need your OK first (running the graph, deleting nodes, installing
 packages, opening and saving), read-only mode, and the "watch it build" animation. Changes apply to the next request.
 
+## Security
+
+- Dynamo MCP only listens on your own PC and refuses requests from web pages.
+- It needs an **access token**, so other programs on your PC can't use it. The installer sets it up for Claude
+  Desktop and the chat panel; for other AI apps use **Dynamo MCP → Copy access token**.
+- Actions your rules mark "ask first" (running the graph, deleting nodes, installing packages, opening and saving)
+  open an **Allow / Deny** window in Dynamo. The AI can't approve them itself.
+
 ## Updates
 
 Dynamo MCP checks this repository once a day and tells you in the Dynamo MCP menu and the chat panel when a newer

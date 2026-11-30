@@ -51,9 +51,21 @@ foreach ($path in $targets) {
         $cfg.mcpServers.PSObject.Properties.Remove($Name)
         $what = "Removed '$Name' from"
     } else {
+        # Dynamo MCP's access token (made here if Dynamo hasn't made it yet). mcp-remote sends it as a header;
+        # it goes through an env value because Windows mangles spaces inside args.
+        $tokenFile = Join-Path $env:APPDATA "DynamoMCP\token.txt"
+        $token = if (Test-Path $tokenFile) { (Get-Content $tokenFile -Raw).Trim() } else { "" }
+        if ($token.Length -lt 32) {
+            $bytes = New-Object byte[] 32
+            [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+            $token = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+            New-Item -ItemType Directory -Force -Path (Split-Path $tokenFile) | Out-Null
+            [System.IO.File]::WriteAllText($tokenFile, $token, (New-Object System.Text.UTF8Encoding $false))
+        }
         $entry = [pscustomobject]@{
             command = "cmd"
-            args    = @("/c", "npx", "-y", "mcp-remote", "http://localhost:$Port/mcp")
+            args    = @("/c", "npx", "-y", "mcp-remote", "http://localhost:$Port/mcp", "--header", "Authorization:`${AUTH_HEADER}")
+            env     = [pscustomobject]@{ AUTH_HEADER = "Bearer $token" }
         }
         $cfg.mcpServers | Add-Member -NotePropertyName $Name -NotePropertyValue $entry -Force
         $what = "Added '$Name' (http://localhost:$Port/mcp) to"

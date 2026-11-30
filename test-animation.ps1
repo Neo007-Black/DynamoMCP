@@ -5,10 +5,13 @@
 #>
 param([ValidateSet("slow", "normal", "fast")][string]$Speed = "", [int]$Port = 3963)
 $url = "http://localhost:$Port/mcp"
+$tokenFile = Join-Path $env:APPDATA "DynamoMCP\token.txt"
+$authHeaders = @{}
+if (Test-Path $tokenFile) { $authHeaders["Authorization"] = "Bearer " + (Get-Content $tokenFile -Raw).Trim() }
 
 function Call($name, $arguments) {
     $body = @{ jsonrpc = "2.0"; id = 1; method = "tools/call"; params = @{ name = $name; arguments = $arguments } } | ConvertTo-Json -Depth 20
-    $r = Invoke-RestMethod -Uri $url -Method Post -ContentType "application/json" -Body $body
+    $r = Invoke-RestMethod -Uri $url -Method Post -ContentType "application/json" -Body $body -Headers $authHeaders
     if ($r.error) { throw $r.error.message }
     return $r.result
 }

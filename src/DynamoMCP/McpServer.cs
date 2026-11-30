@@ -133,6 +133,15 @@ namespace DynamoMCP
                     return;
                 }
 
+                // Access token: other programs on this PC can't use the tools without it.
+                if (Rules.Current().RequireToken && !Security.Authorized(req.Headers["Authorization"]))
+                {
+                    res.AddHeader("WWW-Authenticate", "Bearer");
+                    Reply(res, 401, "text/plain", "Dynamo MCP needs its access token (Authorization: Bearer <token>). It is in " + Security.TokenFile +
+                                                   ". Run the Dynamo MCP setup again to reconnect Claude Desktop, or copy it from Dynamo's Dynamo MCP menu.");
+                    return;
+                }
+
                 string body;
                 using (var r = new StreamReader(req.InputStream, Encoding.UTF8)) body = r.ReadToEnd();
 
@@ -219,8 +228,12 @@ namespace DynamoMCP
                                 return ErrorMsg(id, -32602, "Unknown tool: " + name);
                             var args = new Args(prms.TryGetValue("arguments", out var a) ? a as Dictionary<string, object> : null);
                             ToolResult result;
-                            string refusal = Rules.Current().Refusal(tool, args);
+                            var rulesNow = Rules.Current();
+                            string refusal = rulesNow.Refusal(tool, args);
                             if (refusal != null) return Ok(id, ToolResult.Error(refusal).ToJson());
+                            if (rulesNow.AskFirst.Contains(tool.Name) &&
+                                !Security.Approve(tool, prms.TryGetValue("arguments", out var raw) ? raw as Dictionary<string, object> : null))
+                                return Ok(id, ToolResult.Error("The person did not allow '" + tool.Name + "' (they clicked Deny in Dynamo's approval window, or didn't answer). Don't try again; ask them what they'd like instead.").ToJson());
                             // One tool at a time: graph edits must not interleave.
                             lock (_toolLock)
                             {
@@ -268,7 +281,7 @@ namespace DynamoMCP
                 sb.Append("\n\nThe person's own scripts are indexed. Before building, call knowledge_search and reuse how they already solve the task. ")
                   .Append("When rule 2 calls for a package, prefer packages they already use (knowledge_summary lists them).");
             if (rules.AskFirst.Count > 0)
-                sb.Append("\n\nAsk the person before: ").Append(string.Join(", ", rules.AskFirst.OrderBy(x => x))).Append(". Those tools refuse until called with confirm: true after the person agreed.");
+                sb.Append("\n\nAsk the person before: ").Append(string.Join(", ", rules.AskFirst.OrderBy(x => x))).Append(". When you call one, Dynamo shows the person an Allow / Deny window; tell them what it will do first.");
             if (rules.ReadOnly) sb.Append("\n\nRead-only mode is on: describe changes instead of making them.");
             return sb.ToString();
         }

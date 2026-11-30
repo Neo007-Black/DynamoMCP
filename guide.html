@@ -234,23 +234,26 @@
         <p>Add this to <code>mcpServers</code> in <code>%APPDATA%\Claude\claude_desktop_config.json</code>, keeping any servers already there:</p>
         <div class="code"><pre>"dynamo": {
   "command": "cmd",
-  "args": ["/c", "npx", "-y", "mcp-remote", "http://localhost:3963/mcp"]
+  "args": ["/c", "npx", "-y", "mcp-remote", "http://localhost:3963/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+  "env": { "AUTH_HEADER": "Bearer YOUR_TOKEN" }
 }</pre></div>
+        <p>Replace <code>YOUR_TOKEN</code> with your access token: in Dynamo choose <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>.</p>
       </details>
     </div>
     <div role="tabpanel" hidden>
-      <p>Run once in a terminal:</p>
-      <div class="code"><pre>claude mcp add --transport http dynamo http://localhost:3963/mcp</pre></div>
+      <p>Run once in a terminal, with your access token from Dynamo's <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>:</p>
+      <div class="code"><pre>claude mcp add --transport http dynamo http://localhost:3963/mcp --header "Authorization: Bearer YOUR_TOKEN"</pre></div>
     </div>
     <div role="tabpanel" hidden>
       <p>Add to <code>.cursor/mcp.json</code> in your project, or to the global Cursor MCP settings:</p>
-      <div class="code"><pre>{ "mcpServers": { "dynamo": { "url": "http://localhost:3963/mcp" } } }</pre></div>
+      <div class="code"><pre>{ "mcpServers": { "dynamo": { "url": "http://localhost:3963/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</pre></div>
     </div>
     <div role="tabpanel" hidden>
       <p>Add to <code>.vscode/mcp.json</code>:</p>
-      <div class="code"><pre>{ "servers": { "dynamo": { "type": "http", "url": "http://localhost:3963/mcp" } } }</pre></div>
+      <div class="code"><pre>{ "servers": { "dynamo": { "type": "http", "url": "http://localhost:3963/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</pre></div>
     </div>
   </div>
+  <div class="note"><strong>Access token:</strong> Dynamo MCP only answers apps that send its access token, so other programs on your PC can't use it. The installer sets this up for Claude Desktop and the chat panel. For other apps, copy it from Dynamo's <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>. Keep it private.</div>
 </section>
 
 <section id="try">
@@ -260,7 +263,7 @@
   <div class="prompt">Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each.</div>
   <div class="prompt">Get all walls in the model and list their type names and lengths.</div>
   <div class="prompt">Explain what the selected nodes do, then group them with a good title.</div>
-  <div class="note">Some actions need your OK first: running the graph, deleting nodes, installing packages, opening, starting a new graph and saving. The AI asks you, and only goes ahead after you agree. You can change this list under <a href="#rules">Rules</a>.</div>
+  <div class="note">Some actions need your OK first: running the graph, deleting nodes, installing packages, opening, starting a new graph and saving. Dynamo shows an <strong>Allow / Deny</strong> window each time; the AI can't approve these itself. Tick "Allow … until Dynamo closes" to stop being asked for that action in this session. You can change this list under <a href="#rules">Rules</a>.</div>
 </section>
 
 <section id="chat">
