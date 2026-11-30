@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One project, two builds:
+      net48           -> Dynamo 2.x  (Revit 2019-2024)
+      net8.0-windows  -> Dynamo 3.x  (Revit 2025-2026)
+    Dynamo's own assemblies are referenced for compiling only; Dynamo supplies them at run time.
+    The version ranges resolve to the LOWEST published 2.x / 3.x package, so the code only uses API
+    that exists in the oldest supported Dynamo of each line. Pin exact versions here if a restore
+    picks something unexpected (e.g. Version="2.0.4.12684").
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DynamoMCP</AssemblyName>
+    <RootNamespace>DynamoMCP</RootNamespace>
+    <Version>1.0.0</Version>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU1603;NU1701;CS1591;CS0618</NoWarn>
+    <!-- CS0618: NodeModel.X/Y are marked obsolete but remain the model-side position in every 2.x/3.x version. -->
+    <!-- Dynamo 2.0 (Revit 2019) ships on .NET Framework 4.7; 4.8 is installed on any updated Windows 10/11. -->
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="DynamoVisualProgramming.Core" Version="[2.0.0,3.0.0)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="DynamoVisualProgramming.WpfUILibrary" Version="[2.0.0,3.0.0)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <PackageReference Include="DynamoVisualProgramming.Core" Version="[3.0.0,4.0.0)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="DynamoVisualProgramming.WpfUILibrary" Version="[3.0.0,4.0.0)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

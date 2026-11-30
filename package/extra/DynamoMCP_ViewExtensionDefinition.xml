@@ -1,0 +1,4 @@
+<ViewExtensionDefinition>
+  <AssemblyPath>..\bin\DynamoMCP.dll</AssemblyPath>
+  <TypeName>DynamoMCP.DynamoMcpViewExtension</TypeName>
+</ViewExtensionDefinition>

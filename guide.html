@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamo MCP – Setup guide</title>
+<style>
+  :root {
+    --ink: #1d2330;
+    --muted: #5b6475;
+    --line: #e3e6ec;
+    --paper: #ffffff;
+    --wash: #f5f7fa;
+    --accent: #2f6fd6;
+    --accent-ink: #ffffff;
+    --accent-wash: #eaf1fc;
+    --ok: #1f8a5b;
+    --ok-wash: #e7f5ee;
+    --warn: #a86400;
+    --warn-wash: #fdf3e2;
+    --code: #0f1420;
+    --code-ink: #e7ecf5;
+    --radius: 10px;
+    --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6e9ef;
+      --muted: #a2abbb;
+      --line: #2b3240;
+      --paper: #151a23;
+      --wash: #1b2130;
+      --accent: #6aa0ff;
+      --accent-ink: #0b1220;
+      --accent-wash: #1c2a44;
+      --ok: #5cc797;
+      --ok-wash: #16302a;
+      --warn: #f0b45a;
+      --warn-wash: #33291a;
+      --code: #0b0f17;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 var(--sans); color: var(--ink); background: var(--wash); }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+  nav.toc .brand { font-weight: 700; font-size: 17px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  nav.toc .mark { width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  nav.toc li a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+  nav.toc li a:hover { background: var(--paper); color: var(--ink); }
+  nav.toc .group { margin: 16px 0 6px 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  main { min-width: 0; }
+  header.hero { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 32px 36px; margin-bottom: 28px; }
+  header.hero h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.2; }
+  header.hero p { margin: 0; color: var(--muted); font-size: 17px; max-width: 62ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); color: var(--muted); }
+  section { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 28px 36px; margin-bottom: 20px; scroll-margin-top: 20px; }
+  section > h2 { margin: 0 0 6px; font-size: 22px; display: flex; align-items: center; gap: 12px; }
+  .num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  section > p.lead { margin: 0 0 16px; color: var(--muted); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--wash); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+  .code { position: relative; margin: 10px 0 14px; }
+  .code pre { margin: 0; background: var(--code); color: var(--code-ink); border-radius: var(--radius); padding: 14px 76px 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+  .code button { position: absolute; top: 8px; right: 8px; font: 12px var(--sans); color: var(--code-ink); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  .code button:hover { background: rgba(255,255,255,.16); }
+  .note, .warn, .ok { border-radius: var(--radius); padding: 12px 16px; margin: 14px 0; font-size: 15px; }
+  .note { background: var(--accent-wash); }
+  .warn { background: var(--warn-wash); }
+  .warn strong { color: var(--warn); }
+  .ok { background: var(--ok-wash); }
+  .ok strong { color: var(--ok); }
+  .steps { counter-reset: st; list-style: none; padding: 0; margin: 12px 0; }
+  .steps > li { counter-increment: st; position: relative; padding: 2px 0 12px 40px; }
+  .steps > li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .kbd { font-family: var(--sans); font-size: 13px; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--wash); white-space: nowrap; }
+  .tabs { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 12px 0; }
+  .tabs [role=tablist] { display: flex; flex-wrap: wrap; background: var(--wash); border-bottom: 1px solid var(--line); }
+  .tabs [role=tab] { font: 14px var(--sans); border: 0; background: none; padding: 10px 16px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs [role=tabpanel] { padding: 6px 18px 12px; }
+  .tabs [role=tabpanel][hidden] { display: none; }
+  details { border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; margin: 10px 0; }
+  details[open] { padding-bottom: 8px; }
+  summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+  .prompt { font-style: italic; background: var(--wash); border-left: 3px solid var(--accent); padding: 8px 14px; margin: 8px 0; border-radius: 0 8px 8px 0; }
+  .ladder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .ladder div { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: var(--wash); }
+  .ladder b { display: block; margin-bottom: 4px; }
+  .ladder small { color: var(--muted); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 14px 60px; }
+    nav.toc { position: static; }
+    nav.toc ol { display: flex; flex-wrap: wrap; gap: 4px; }
+    nav.toc .group { display: none; }
+    header.hero, section { padding: 22px 20px; }
+    .ladder { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    .code button { display: none; }
+    section, header.hero { break-inside: avoid; border: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand"><span class="mark">D</span> Dynamo MCP</div>
+  <div class="group">Set up</div>
+  <ol>
+    <li><a href="#before">Before you start</a></li>
+    <li><a href="#install">1. Run the setup</a></li>
+    <li><a href="#check">2. Check it in Dynamo</a></li>
+    <li><a href="#connect">3. Connect your AI app</a></li>
+    <li><a href="#try">4. Try it</a></li>
+  </ol>
+  <div class="group">Make it yours</div>
+  <ol>
+    <li><a href="#chat">Claude chat inside Dynamo</a></li>
+    <li><a href="#rules">Rules</a></li>
+    <li><a href="#knowledge">Your own scripts</a></li>
+  </ol>
+  <div class="group">Help</div>
+  <ol>
+    <li><a href="#tools">What the AI can do</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#uninstall">Uninstall</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero">
+  <h1>Dynamo MCP setup guide</h1>
+  <p style="margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent)">CREATED BY TAYZAR</p>
+  <p>Dynamo MCP lets an AI assistant such as Claude read and edit the Dynamo graph open on your screen. It can find nodes, wire them up, write Code Block and Python, run the graph and read the results. This guide gets you from download to your first AI-built graph in about ten minutes.</p>
+  <div class="chips">
+    <span class="chip">Revit 2020–2026</span>
+    <span class="chip">Dynamo 2.x and 3.x</span>
+    <span class="chip">Windows</span>
+    <span class="chip">Claude Desktop · Claude Code · Cursor · VS Code</span>
+    <span class="chip">Free, MIT licence</span>
+  </div>
+</header>
+
+<section id="before">
+  <h2>Before you start</h2>
+  <p class="lead">Check these four things.</p>
+  <ul>
+    <li><strong>Windows 10 or 11</strong> with Revit and Dynamo installed. You don't need admin rights.</li>
+    <li><strong>A supported Dynamo version.</strong> Find yours in Dynamo under <span class="kbd">Help</span> → <span class="kbd">About</span>.</li>
+    <li><strong>An AI app that supports MCP</strong>, for example <a href="https://claude.ai/download">Claude Desktop</a>.</li>
+    <li><strong>Node.js</strong>, only if you use Claude Desktop. Get the LTS version from <a href="https://nodejs.org">nodejs.org</a>.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Revit</th><th>Dynamo inside it</th><th>Supported?</th></tr></thead>
+    <tbody>
+      <tr><td>2019</td><td>1.3 (default) or 2.0</td><td>Only with Dynamo 2.0. Install "Dynamo for Revit 2.0" or Revit 2019.1+.</td></tr>
+      <tr><td>2020 – 2024</td><td>2.1 – 2.19</td><td>✓</td></tr>
+      <tr><td>2025 – 2026</td><td>3.0 – 3.6</td><td>✓</td></tr>
+      <tr><td>2027.3 and later</td><td>4.2+</td><td>Not needed. Autodesk includes its own Dynamo MCP.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="install">
+  <h2><span class="num">1</span> Run the setup</h2>
+  <p class="lead">One setup covers every supported Revit version on your computer.</p>
+  <ol class="steps">
+    <li><strong>Close Revit and Dynamo.</strong> The setup waits if they're still open.</li>
+    <li><strong>Start the setup</strong> in one of two ways:
+      <ul>
+        <li>Double-click <code>DynamoMCP-1.0.0-Setup.exe</code>, or</li>
+        <li>unzip <code>DynamoMCP-1.0.0-win.zip</code> and double-click <code>Setup.cmd</code>.</li>
+      </ul>
+    </li>
+    <li><strong>If Windows shows "Windows protected your PC",</strong> click <span class="kbd">More info</span> → <span class="kbd">Run anyway</span>. This appears because the file isn't code-signed.</li>
+    <li><strong>Choose the options</strong> in the installer window, then click <span class="kbd">Install</span>:
+      <ul>
+        <li><em>Install into these Dynamo versions.</em> Every Dynamo 2.x and 3.x on your PC is listed and ticked.</li>
+        <li><em>Connect Claude Desktop.</em> Leave it ticked if you use Claude Desktop. Claude Desktop must be closed for this step.</li>
+        <li><em>Script library.</em> Leave the included library of 116 example scripts ticked. You can also click <span class="kbd">Browse…</span> to add a folder of your own .dyn scripts.</li>
+      </ul>
+    </li>
+  </ol>
+  <div class="ok"><strong>Done when</strong> the log shows "Installed into …\packages\DynamoMCP" for your Revit versions and a message says "Dynamo MCP is installed."</div>
+  <details>
+    <summary>Where does it install?</summary>
+    <p>It installs into each Dynamo's own packages folder, for example <code>%APPDATA%\Dynamo\Dynamo Revit\3.3\packages\DynamoMCP</code>. The setup files themselves are kept in <code>%LOCALAPPDATA%\DynamoMCP\setup</code>, so you can run <code>Setup.cmd</code> again or uninstall later.</p>
+  </details>
+</section>
+
+<section id="check">
+  <h2><span class="num">2</span> Check it in Dynamo</h2>
+  <p class="lead">Open Revit, start Dynamo (<span class="kbd">Manage</span> → <span class="kbd">Dynamo</span>) and look for the menu.</p>
+  <ol class="steps">
+    <li>Look for a <strong>Dynamo MCP</strong> menu. It's under <span class="kbd">Extensions</span> in Dynamo 3.x, or under <span class="kbd">View</span> or <span class="kbd">Extensions</span> in Dynamo 2.x.</li>
+    <li>It shows the address the server is using: <code>http://localhost:3963/mcp</code>. If a second Revit version is open at the same time, that one uses 3964.</li>
+    <li>To double-check, open <a href="http://localhost:3963/">http://localhost:3963/</a> in your browser. It should say <em>"Dynamo MCP … is running"</em>.</li>
+  </ol>
+  <div class="note">Dynamo MCP only works while Dynamo is open. Start Dynamo first, then your AI app.</div>
+</section>
+
+<section id="connect">
+  <h2><span class="num">3</span> Connect your AI app</h2>
+  <p class="lead">If the setup already connected Claude Desktop, just restart Claude Desktop. For other apps, add the connection below.</p>
+  <div class="tabs" data-tabs>
+    <div role="tablist">
+      <button role="tab" aria-selected="true">Claude Desktop</button>
+      <button role="tab" aria-selected="false">Claude Code</button>
+      <button role="tab" aria-selected="false">Cursor</button>
+      <button role="tab" aria-selected="false">VS Code</button>
+    </div>
+    <div role="tabpanel">
+      <ol class="steps">
+        <li>Quit Claude Desktop completely: right-click its tray icon → <span class="kbd">Quit</span>. Closing the window isn't enough.</li>
+        <li>If you skipped this during setup, run <code>connect-claude-desktop.ps1</code> from the setup folder:
+          <div class="code"><pre>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\DynamoMCP\setup\connect-claude-desktop.ps1"</pre></div>
+        </li>
+        <li>Open Dynamo first, then start Claude Desktop. In a new chat, <strong>dynamo</strong> appears under the tools/connectors button.</li>
+      </ol>
+      <details>
+        <summary>Prefer to edit the settings file yourself?</summary>
+        <p>Add this to <code>mcpServers</code> in <code>%APPDATA%\Claude\claude_desktop_config.json</code>, keeping any servers already there:</p>
+        <div class="code"><pre>"dynamo": {
+  "command": "cmd",
+  "args": ["/c", "npx", "-y", "mcp-remote", "http://localhost:3963/mcp"]
+}</pre></div>
+      </details>
+    </div>
+    <div role="tabpanel" hidden>
+      <p>Run once in a terminal:</p>
+      <div class="code"><pre>claude mcp add --transport http dynamo http://localhost:3963/mcp</pre></div>
+    </div>
+    <div role="tabpanel" hidden>
+      <p>Add to <code>.cursor/mcp.json</code> in your project, or to the global Cursor MCP settings:</p>
+      <div class="code"><pre>{ "mcpServers": { "dynamo": { "url": "http://localhost:3963/mcp" } } }</pre></div>
+    </div>
+    <div role="tabpanel" hidden>
+      <p>Add to <code>.vscode/mcp.json</code>:</p>
+      <div class="code"><pre>{ "servers": { "dynamo": { "type": "http", "url": "http://localhost:3963/mcp" } } }</pre></div>
+    </div>
+  </div>
+</section>
+
+<section id="try">
+  <h2><span class="num">4</span> Try it</h2>
+  <p class="lead">With Dynamo open, ask your AI app things like these.</p>
+  <div class="prompt">Use the dynamo tools: call get_status and tell me what's open.</div>
+  <div class="prompt">Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each.</div>
+  <div class="prompt">Get all walls in the model and list their type names and lengths.</div>
+  <div class="prompt">Explain what the selected nodes do, then group them with a good title.</div>
+  <div class="note">Some actions need your OK first: running the graph, deleting nodes, installing packages, opening, starting a new graph and saving. The AI asks you, and only goes ahead after you agree. You can change this list under <a href="#rules">Rules</a>.</div>
+</section>
+
+<section id="chat">
+  <h2>Claude chat inside Dynamo</h2>
+  <p class="lead">Chat with Claude in a window inside Dynamo. It uses your own Claude account, so no API key is needed.</p>
+  <h3>What you need</h3>
+  <ul>
+    <li><strong>A paid Claude plan</strong>: Pro, Max, Team or Enterprise.</li>
+    <li><strong>Git for Windows</strong> from <a href="https://git-scm.com/download/win">git-scm.com</a>, installed with the default options.</li>
+    <li><strong>Claude Code</strong>, installed and signed in once (below). The setup window shows whether it's found, and <span class="kbd">Test sign-in</span> checks your login.</li>
+  </ul>
+  <h3>Install and sign in (once per computer)</h3>
+  <ol>
+    <li>Open PowerShell and run:
+      <div class="code"><pre>irm https://claude.ai/install.ps1 | iex</pre></div></li>
+    <li>Close PowerShell, open a new one and run <code>claude</code>.</li>
+    <li>A browser opens. Choose <strong>Claude account with subscription</strong> and sign in with the account you use on claude.ai.</li>
+    <li>Back in PowerShell, type <code>/exit</code>.</li>
+  </ol>
+  <div class="note">Dynamo MCP never sees or stores your login. The chat only starts Claude Code, which signs in by itself. Each person signs in with their own account; never share yours.</div>
+  <h3>Use it</h3>
+  <ul>
+    <li>In Dynamo: <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open Claude chat…</span></li>
+    <li><strong>Enter</strong> sends, <strong>Shift+Enter</strong> adds a line. <span class="kbd">Stop</span> cancels; use Dynamo's Undo for any changes you don't want.</li>
+    <li><strong>Model</strong>: Sonnet (default, balanced), Opus (most capable, slowest), Haiku (fastest). <strong>Fast</strong> makes Claude think less before answering.</li>
+    <li><strong>Build with</strong>: <em>Auto</em> follows your rules (built-in nodes, then a package, then Python), <em>Nodes only</em> never adds Python, <em>Python node</em> writes the logic in one Python Script node.</li>
+    <li><span class="kbd">Use selection</span> sends the nodes you selected with your next message.</li>
+    <li><span class="kbd">History</span> reopens earlier chats (the last 30 are kept in <code>%LOCALAPPDATA%\DynamoMCP\chat\history</code>).</li>
+    <li>If your request is unclear, Claude asks back with option buttons. Click one or type your own answer.</li>
+  </ul>
+  <div class="note">The chat uses your plan's allowance for Claude Code, shared with your other Claude use. If you see a usage-limit message, wait a while or switch to Haiku. If it says you're signed out, run <code>claude</code> then <code>/login</code>.</div>
+</section>
+
+<section id="rules">
+  <h2>Rules</h2>
+  <p class="lead">Your rules tell every AI app how to build graphs, and what it may do without asking.</p>
+  <p>Open them from Dynamo's <span class="kbd">Dynamo MCP</span> → <span class="kbd">Edit rules…</span> menu, or open <code>%APPDATA%\DynamoMCP\rules.json</code> in Notepad. Saved changes apply to the next AI request, with no restart.</p>
+  <h3>The node order the AI follows</h3>
+  <div class="ladder">
+    <div><b>1 · Built-in nodes</b><small>Dynamo's original nodes come first. Search lists them first.</small></div>
+    <div><b>2 · A package</b><small>Only if no built-in node fits: a well-known package, installed after you agree.</small></div>
+    <div><b>3 · Python</b><small>Only if neither fits, and the AI says why.</small></div>
+  </div>
+  <h3>Settings</h3>
+  <table>
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>guidelines</code></td><td>How the AI should build: node order, layout left to right, clear input names, groups for each step, units, never save unless asked. Add your own lines.</td></tr>
+      <tr><td><code>ask_first_tools</code></td><td>Tools that need your OK first. The default list is <code>run_graph</code>, <code>install_package</code>, <code>delete_nodes</code>, <code>new_workspace</code>, <code>open_workspace</code> and <code>save_workspace</code>.</td></tr>
+      <tr><td><code>disabled_tools</code></td><td>Tools the AI never gets.</td></tr>
+      <tr><td><code>read_only</code></td><td><code>true</code> means the AI can look and explain, but not change anything.</td></tr>
+      <tr><td><code>animate</code></td><td>"Watch it build" mode, on by default. Nodes appear one by one, the canvas glides to each new node, both ends of a wire glow as it connects, and the view zooms out to the result at the end. You can also switch it in Dynamo under <span class="kbd">Dynamo MCP</span> → <span class="kbd">Animate while building</span>.</td></tr>
+      <tr><td><code>animation_speed</code></td><td><code>"slow"</code>, <code>"normal"</code> or <code>"fast"</code>. Slow suits demos and teaching; fast suits everyday work.</td></tr>
+      <tr><td><code>knowledge_folders</code></td><td>Folders of your own .dyn scripts. See below.</td></tr>
+    </tbody>
+  </table>
+  <details>
+    <summary>Example: add a company standard</summary>
+    <div class="code"><pre>"guidelines": [
+  "Rule 1: use Dynamo's original (built-in) nodes first.",
+  "Name every group in UPPER CASE, e.g. 'INPUT', 'GET WALLS'.",
+  "Our shared parameters start with 'ACME_'; never create new ones."
+]</pre></div>
+  </details>
+</section>
+
+<section id="knowledge">
+  <h2>Your own scripts</h2>
+  <p class="lead">The AI checks a library of .dyn scripts before building, and reuses their approaches, node choices and packages.</p>
+  <div class="ok"><strong>Included:</strong> the setup ships with a library of 116 Revit scripts: rule filters from Excel, legends and sheets, grids and levels, viewports, rooms and areas, schedule export, titleblocks, coordinates and linked models. It's installed to <code>%LOCALAPPDATA%\DynamoMCP\knowledge</code> and switched on automatically. It mostly uses Clockwork, Rhythm, archi-lab, Data-Shapes and spring nodes, so the AI suggests those packages first when one is needed.</div>
+  <h3>Add your own folder</h3>
+  <ol class="steps">
+    <li>Run this, with your own folder:
+      <div class="code"><pre>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\DynamoMCP\setup\set-knowledge-folder.ps1" "D:\My Dynamo Scripts"</pre></div>
+    </li>
+    <li>Ask, for example: <span class="prompt" style="display:inline-block;margin:0">Search my scripts for how I renumber sheets, then build the same for views.</span></li>
+  </ol>
+  <p>Files are read on your computer only. Dynamo 2.x and later graphs are understood, including which package each node comes from. Old Dynamo 1.x files are skipped.</p>
+</section>
+
+<section id="tools">
+  <h2>What the AI can do</h2>
+  <p class="lead">39 tools. The AI picks them itself; you never type these names.</p>
+  <table>
+    <tbody>
+      <tr><th>Look</th><td><code>get_status</code> <code>get_graph</code> <code>get_node</code> <code>get_selection</code> <code>get_node_values</code> <code>get_log</code> <code>screenshot</code></td></tr>
+      <tr><th>Find nodes</th><td><code>search_nodes</code> <code>get_node_info</code> <code>search_packages</code> <code>install_package</code></td></tr>
+      <tr><th>Build</th><td><code>add_node</code> <code>add_code_block</code> <code>add_python_node</code> <code>build_graph</code> <code>add_note</code></td></tr>
+      <tr><th>Edit</th><td><code>set_node_value</code> <code>set_code</code> <code>set_input_count</code> <code>set_lacing</code> <code>rename_node</code> <code>move_node</code> <code>connect</code> <code>disconnect</code> <code>delete_nodes</code> <code>create_group</code> <code>select_nodes</code></td></tr>
+      <tr><th>Run</th><td><code>run_graph</code> <code>set_run_mode</code></td></tr>
+      <tr><th>Files</th><td><code>new_workspace</code> <code>open_workspace</code> <code>save_workspace</code> <code>undo</code> <code>redo</code></td></tr>
+      <tr><th>Your library</th><td><code>knowledge_search</code> <code>knowledge_get_script</code> <code>knowledge_node_usage</code> <code>knowledge_summary</code> <code>get_rules</code></td></tr>
+    </tbody>
+  </table>
+  <p>Every edit goes on Dynamo's undo stack, so <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> works as usual.</p>
+</section>
+
+<section id="trouble">
+  <h2>Troubleshooting</h2>
+  <details>
+    <summary>There's no Dynamo MCP menu in Dynamo</summary>
+    <ul>
+      <li>Check your Dynamo version (<span class="kbd">Help</span> → <span class="kbd">About</span>). Dynamo 1.3, the default in Revit 2019, isn't supported.</li>
+      <li>Close Revit and run <code>Setup.cmd</code> again. The window lists every Dynamo it installed into.</li>
+      <li>Open <a href="http://localhost:3963/">http://localhost:3963/</a>. If it answers, the server works and only the menu is missing, which is harmless.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>"Dynamo MCP couldn't start" message</summary>
+    <p>Usually another program is using the ports 3963–3972. Pick another port: set a Windows user environment variable <code>DYNAMO_MCP_PORT</code> to, say, <code>4100</code>, restart Revit, and use that port in your AI app's settings.</p>
+  </details>
+  <details>
+    <summary>Claude Desktop shows dynamo with a red error, or no tools</summary>
+    <ul>
+      <li>Open Dynamo <em>before</em> starting Claude Desktop.</li>
+      <li>Check that Node.js is installed: run <code>npx --version</code> in a terminal.</li>
+      <li>The first start downloads a small helper (<code>mcp-remote</code>) and can take 10–20 seconds.</li>
+      <li>After changing settings, quit Claude Desktop from the tray icon, not just the window.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>The AI says "The person's rules say to ask before…"</summary>
+    <p>That's working as intended: the AI must ask you before that action. Say yes in the chat and it continues. To stop the questions for a tool, remove it from <code>ask_first_tools</code> in your rules.</p>
+  </details>
+  <details>
+    <summary>A package installed but its nodes don't appear</summary>
+    <p>Close Dynamo and open it again. Some packages only load at start-up.</p>
+  </details>
+  <details>
+    <summary>Something else</summary>
+    <p>Ask the AI to call <code>get_log</code>; it shows Dynamo's recent log. Share that log and your Dynamo version with whoever gave you this tool.</p>
+  </details>
+</section>
+
+<section id="uninstall">
+  <h2>Uninstall</h2>
+  <ol class="steps">
+    <li>Close Revit, Dynamo and Claude Desktop.</li>
+    <li>Run <code>Uninstall.cmd</code> from the setup folder:
+      <div class="code"><pre>"%LOCALAPPDATA%\DynamoMCP\setup\Uninstall.cmd"</pre></div>
+    </li>
+    <li>Optionally delete <code>%APPDATA%\DynamoMCP</code> (your rules) and <code>%LOCALAPPDATA%\DynamoMCP</code> (setup files and package list cache).</li>
+  </ol>
+</section>
+
+<footer><strong style="color:var(--accent)">Created By TayZar</strong><br>Dynamo MCP 1.0.0 · MIT licence · Independent project, not made or endorsed by Autodesk.</footer>
+</main>
+</div>
+
+<script>
+  // Copy buttons on code blocks.
+  document.querySelectorAll('.code').forEach(function (box) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = box.querySelector('pre').innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+        else fallback();
+      } catch (e) { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select and copy'; }
+        document.body.removeChild(ta);
+      }
+    });
+    box.appendChild(btn);
+  });
+
+  // Tabs.
+  document.querySelectorAll('[data-tabs]').forEach(function (tabs) {
+    var buttons = tabs.querySelectorAll('[role=tab]');
+    var panels = tabs.querySelectorAll('[role=tabpanel]');
+    buttons.forEach(function (b, i) {
+      b.addEventListener('click', function () {
+        buttons.forEach(function (x, j) { x.setAttribute('aria-selected', i === j ? 'true' : 'false'); });
+        panels.forEach(function (p, j) { p.hidden = i !== j; });
+      });
+    });
+  });
+</script>
+</body>
+</html>

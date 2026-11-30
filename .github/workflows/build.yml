@@ -1,0 +1,57 @@
+name: build
+
+# Every push builds both Dynamo lines and keeps the Setup.exe/zip as a workflow artifact.
+# Pushing a version tag (e.g. v1.0.0) also publishes a GitHub Release with those files,
+# which is what the update check inside Dynamo looks at.
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Check the tag matches the version in the project
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content src/DynamoMCP/DynamoMCP.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$ver" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match project version $ver" }
+
+      - name: Build both Dynamo lines and lay out the packages
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Make the shareable zip and Setup.exe
+        shell: pwsh
+        run: ./make-release.ps1 -SkipBuild
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DynamoMCP-release
+          path: |
+            release/*.zip
+            release/*.exe
+
+      - name: Publish the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Dynamo MCP ${{ github.ref_name }}
+          body_path: CHANGELOG-latest.md
+          files: |
+            release/*.zip
+            release/*.exe
+            guide.html
