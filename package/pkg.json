@@ -1,0 +1,19 @@
+{
+  "license": "MIT",
+  "file_hash": null,
+  "name": "DynamoMCP",
+  "version": "1.0.0",
+  "description": "A local Model Context Protocol (MCP) server inside Dynamo: AI clients such as Claude, Cursor or VS Code can read the open graph, search the library, add, wire and edit nodes, write Code Block and Python, run the graph and read results. For Dynamo 2.x and 3.x (Revit 2019-2026). Created By TayZar.",
+  "group": "TayZar",
+  "keywords": [ "mcp", "ai", "claude", "automation" ],
+  "dependencies": [],
+  "host_dependencies": [],
+  "contents": "Dynamo MCP view extension (no nodes).",
+  "engine_version": "2.0.0",
+  "engine": "dynamo",
+  "engine_metadata": "",
+  "site_url": "",
+  "repository_url": "",
+  "contains_binaries": true,
+  "node_libraries": []
+}

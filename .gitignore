@@ -1,0 +1,20 @@
+# build output
+bin/
+obj/
+dist/
+release/
+.vs/
+*.user
+
+# private or machine-specific files (never publish)
+claude_desktop_config.json
+claude-connection.txt
+diagnose.txt
+test-headless-result.txt
+Claude outputs/
+_to_delete/
+
+# the original Dynamo scripts stay private; only the Markdown guides in knowledge/ are published
+knowledge/**/*.dyn
+knowledge/**/*.dyf
+knowledge/**/backup/
