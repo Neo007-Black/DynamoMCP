@@ -125,8 +125,7 @@
     <li><a href="#before">Before you start</a></li>
     <li><a href="#install">1. Run the setup</a></li>
     <li><a href="#check">2. Check it in Dynamo</a></li>
-    <li><a href="#connect">3. Connect your AI app</a></li>
-    <li><a href="#try">4. Try it</a></li>
+    <li><a href="#try">3. Try it</a></li>
   </ol>
   <div class="group">Make it yours</div>
   <ol>
@@ -152,19 +151,18 @@
     <span class="chip">Revit 2020–2026</span>
     <span class="chip">Dynamo 2.x and 3.x</span>
     <span class="chip">Windows</span>
-    <span class="chip">Claude Desktop · Claude Code · Cursor · VS Code</span>
+    <span class="chip">Claude chat inside Dynamo</span>
     <span class="chip">Free, MIT licence</span>
   </div>
 </header>
 
 <section id="before">
   <h2>Before you start</h2>
-  <p class="lead">Check these four things.</p>
+  <p class="lead">Check these three things.</p>
   <ul>
     <li><strong>Windows 10 or 11</strong> with Revit and Dynamo installed. You don't need admin rights.</li>
     <li><strong>A supported Dynamo version.</strong> Find yours in Dynamo under <span class="kbd">Help</span> → <span class="kbd">About</span>.</li>
-    <li><strong>An AI app that supports MCP</strong>, for example <a href="https://claude.ai/download">Claude Desktop</a>.</li>
-    <li><strong>Node.js</strong>, only if you use Claude Desktop. Get the LTS version from <a href="https://nodejs.org">nodejs.org</a>.</li>
+    <li><strong>A paid Claude plan</strong> (Pro, Max, Team or Enterprise) for the chat inside Dynamo. The setup adds Git for Windows and Claude Code if they're missing.</li>
   </ul>
   <table>
     <thead><tr><th>Revit</th><th>Dynamo inside it</th><th>Supported?</th></tr></thead>
@@ -187,7 +185,6 @@
     <li><strong>Choose the options</strong> in the installer window, then click <span class="kbd">Install</span>:
       <ul>
         <li><em>Install into these Dynamo versions.</em> Every Dynamo 2.x and 3.x on your PC is listed and ticked.</li>
-        <li><em>Connect Claude Desktop.</em> Leave it ticked if you use Claude Desktop. Claude Desktop must be closed for this step.</li>
         <li><em>Script library.</em> Leave the included guidance library ticked. You can also click <span class="kbd">Browse…</span> to add a folder of your own .dyn scripts.</li>
         <li><em>Claude chat inside Dynamo.</em> Shows whether Claude Code and Git for Windows are found. Click <span class="kbd">Test sign-in</span> to check your Claude login (optional).</li>
       </ul>
@@ -208,58 +205,13 @@
     <li>It shows the address the server is using: <code>http://localhost:3963/mcp</code>. If a second Revit version is open at the same time, that one uses 3964.</li>
     <li>To double-check, open <a href="http://localhost:3963/">http://localhost:3963/</a> in your browser. It should say <em>"Dynamo MCP … is running"</em>.</li>
   </ol>
-  <div class="note">Dynamo MCP only works while Dynamo is open. Start Dynamo first, then your AI app.</div>
-</section>
-
-<section id="connect">
-  <h2><span class="num">3</span> Connect your AI app</h2>
-  <p class="lead">If the setup already connected Claude Desktop, just restart Claude Desktop. For other apps, add the connection below.</p>
-  <div class="tabs" data-tabs>
-    <div role="tablist">
-      <button role="tab" aria-selected="true">Claude Desktop</button>
-      <button role="tab" aria-selected="false">Claude Code</button>
-      <button role="tab" aria-selected="false">Cursor</button>
-      <button role="tab" aria-selected="false">VS Code</button>
-    </div>
-    <div role="tabpanel">
-      <ol class="steps">
-        <li>Quit Claude Desktop completely: right-click its tray icon → <span class="kbd">Quit</span>. Closing the window isn't enough.</li>
-        <li>If you skipped this during setup, run <code>connect-claude-desktop.ps1</code> from the setup folder:
-          <div class="code"><pre>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\DynamoMCP\setup\connect-claude-desktop.ps1"</pre></div>
-        </li>
-        <li>Open Dynamo first, then start Claude Desktop. In a new chat, <strong>dynamo</strong> appears under the tools/connectors button.</li>
-      </ol>
-      <details>
-        <summary>Prefer to edit the settings file yourself?</summary>
-        <p>Add this to <code>mcpServers</code> in <code>%APPDATA%\Claude\claude_desktop_config.json</code>, keeping any servers already there:</p>
-        <div class="code"><pre>"dynamo": {
-  "command": "cmd",
-  "args": ["/c", "npx", "-y", "mcp-remote", "http://localhost:3963/mcp", "--header", "Authorization:${AUTH_HEADER}"],
-  "env": { "AUTH_HEADER": "Bearer YOUR_TOKEN" }
-}</pre></div>
-        <p>Replace <code>YOUR_TOKEN</code> with your access token: in Dynamo choose <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>.</p>
-      </details>
-    </div>
-    <div role="tabpanel" hidden>
-      <p>Run once in a terminal, with your access token from Dynamo's <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>:</p>
-      <div class="code"><pre>claude mcp add --transport http dynamo http://localhost:3963/mcp --header "Authorization: Bearer YOUR_TOKEN"</pre></div>
-    </div>
-    <div role="tabpanel" hidden>
-      <p>Add to <code>.cursor/mcp.json</code> in your project, or to the global Cursor MCP settings:</p>
-      <div class="code"><pre>{ "mcpServers": { "dynamo": { "url": "http://localhost:3963/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</pre></div>
-    </div>
-    <div role="tabpanel" hidden>
-      <p>Add to <code>.vscode/mcp.json</code>:</p>
-      <div class="code"><pre>{ "servers": { "dynamo": { "type": "http", "url": "http://localhost:3963/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</pre></div>
-    </div>
-  </div>
-  <div class="note"><strong>Access token:</strong> Dynamo MCP only answers apps that send its access token, so other programs on your PC can't use it. The installer sets this up for Claude Desktop and the chat panel. For other apps, copy it from Dynamo's <span class="kbd">Dynamo MCP</span> → <span class="kbd">Copy access token</span>. Keep it private.</div>
+  <div class="note">Dynamo MCP only works while Dynamo is open. Open the chat from Dynamo's <span class="kbd">Dynamo MCP</span> menu.</div>
 </section>
 
 <section id="try">
-  <h2><span class="num">4</span> Try it</h2>
-  <p class="lead">With Dynamo open, ask your AI app things like these.</p>
-  <div class="prompt">Use the dynamo tools: call get_status and tell me what's open.</div>
+  <h2><span class="num">3</span> Try it</h2>
+  <p class="lead">In Dynamo choose <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open Claude chat…</span> and ask things like these.</p>
+  <div class="prompt">What's on my graph right now?</div>
   <div class="prompt">Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each.</div>
   <div class="prompt">Get all walls in the model and list their type names and lengths.</div>
   <div class="prompt">Explain what the selected nodes do, then group them with a good title.</div>
@@ -373,20 +325,11 @@
   </details>
   <details>
     <summary>"Dynamo MCP couldn't start" message</summary>
-    <p>Usually another program is using the ports 3963–3972. Pick another port: set a Windows user environment variable <code>DYNAMO_MCP_PORT</code> to, say, <code>4100</code>, restart Revit, and use that port in your AI app's settings.</p>
+    <p>Usually another program is using the ports 3963–3972. Pick another port: set a Windows user environment variable <code>DYNAMO_MCP_PORT</code> to, say, <code>4100</code>, and restart Revit.</p>
   </details>
   <details>
-    <summary>Claude Desktop shows dynamo with a red error, or no tools</summary>
-    <ul>
-      <li>Open Dynamo <em>before</em> starting Claude Desktop.</li>
-      <li>Check that Node.js is installed: run <code>npx --version</code> in a terminal.</li>
-      <li>The first start downloads a small helper (<code>mcp-remote</code>) and can take 10–20 seconds.</li>
-      <li>After changing settings, quit Claude Desktop from the tray icon, not just the window.</li>
-    </ul>
-  </details>
-  <details>
-    <summary>The AI says "The person's rules say to ask before…"</summary>
-    <p>That's working as intended: the AI must ask you before that action. Say yes in the chat and it continues. To stop the questions for a tool, remove it from <code>ask_first_tools</code> in your rules.</p>
+    <summary>An "approval needed" window keeps appearing</summary>
+    <p>That's working as intended: your rules say to ask before that action. Click Allow or Deny. To stop being asked in this session, tick "Allow … until Dynamo closes"; to stop for good, remove the tool from <code>ask_first_tools</code> in your rules.</p>
   </details>
   <details>
     <summary>A package installed but its nodes don't appear</summary>
@@ -401,10 +344,8 @@
 <section id="uninstall">
   <h2>Uninstall</h2>
   <ol class="steps">
-    <li>Close Revit, Dynamo and Claude Desktop.</li>
-    <li>Run <code>Uninstall.cmd</code> from the setup folder:
-      <div class="code"><pre>"%LOCALAPPDATA%\DynamoMCP\setup\Uninstall.cmd"</pre></div>
-    </li>
+    <li>Close Revit and Dynamo.</li>
+    <li>Run the Setup.exe again and click <span class="kbd">Uninstall</span>.</li>
     <li>Optionally delete <code>%APPDATA%\DynamoMCP</code> (your rules) and <code>%LOCALAPPDATA%\DynamoMCP</code> (setup files and package list cache).</li>
   </ol>
 </section>

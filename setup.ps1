@@ -2,7 +2,7 @@
   Dynamo MCP setup for Revit 2020-2026 (Dynamo 2.x and 3.x).
   Run through Setup.cmd (double-click) or DynamoMCP-Setup.exe.
 
-    Setup.cmd              install / update, then optional Claude Desktop connection and script folder
+    Setup.cmd              install / update, script library, then the Claude chat inside Dynamo
     Setup.cmd -Uninstall   remove it again
 #>
 param([switch]$Uninstall)
@@ -36,41 +36,19 @@ Say ""
 if ($Uninstall) {
     Wait-Closed @("Revit", "DynamoSandbox") "Revit or Dynamo"
     & (Join-Path $here "install.ps1") -Uninstall
-    if (Ask "Also remove Dynamo MCP from Claude Desktop?") {
-        Wait-Closed @("claude") "Claude Desktop"
-        try { & (Join-Path $here "connect-claude-desktop.ps1") -Remove } catch { Say $_.Exception.Message "Yellow" }
-    }
     Say ""
     Say "Done. Your rules file (%APPDATA%\DynamoMCP\rules.json) was kept; delete that folder too if you like." "Green"
     return
 }
 
 # ---------------------------------------------------------------- 1. install into Dynamo
-Say "Step 1 of 3: install into Dynamo" "White"
+Say "Step 1 of 2: install into Dynamo" "White"
 Wait-Closed @("Revit", "DynamoSandbox") "Revit or Dynamo"
 & (Join-Path $here "install.ps1")
 Say ""
 
-# ---------------------------------------------------------------- 2. Claude Desktop
-Say "Step 2 of 3: connect Claude Desktop (optional)" "White"
-$claudeDirs = @(Join-Path $env:APPDATA "Claude") + @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages") -Directory -Filter "Claude_*" -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName "LocalCache\Roaming\Claude" })
-$hasClaude = @($claudeDirs | Where-Object { Test-Path $_ }).Count -gt 0
-if (-not $hasClaude) {
-    Say "Claude Desktop isn't installed for this user; skipping. (Other AI apps: see the guide.)" "DarkGray"
-} elseif (Ask "Add Dynamo MCP to Claude Desktop?") {
-    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        if (Test-Path (Join-Path $here "tools\node-win-x64.zip")) { & (Join-Path $here "install-tools.ps1") -Node }
-        else { Say "Claude Desktop needs Node.js: install the LTS from https://nodejs.org, then run Setup again." "Yellow" }
-    }
-    if (Get-Command npx -ErrorAction SilentlyContinue) {
-        Wait-Closed @("claude") "Claude Desktop"
-        & (Join-Path $here "connect-claude-desktop.ps1")
-    }
-}
-Say ""
-
-# ---------------------------------------------------------------- 3. knowledge folder
-Say "Step 3 of 3: script library" "White"
+# ---------------------------------------------------------------- 2. knowledge folder
+Say "Step 2 of 2: script library" "White"
 $bundled = Join-Path $here "knowledge"
 if (Test-Path $bundled) {
     # The example library that ships with this setup: copied to a lasting place and indexed automatically.
@@ -122,9 +100,7 @@ try {
 Say ""
 Say "All done." "Green"
 Say "  1. Open Revit and start Dynamo. Look for 'Dynamo MCP' under Extensions (or View in older Dynamo)."
-Say "  2. Start Claude Desktop (or your AI app) and try: 'Use the dynamo tools: get_status'."
-Say "     Or chat inside Dynamo: Dynamo MCP > Open Claude chat..."
-Say "  Claude Code users:  claude mcp add --transport http dynamo http://localhost:3963/mcp"
+Say "  2. Chat inside Dynamo: Dynamo MCP > Open Claude chat..."
 Say ""
 $guide = Join-Path $here "guide.html"
 if ((Test-Path $guide) -and (Ask "Open the step-by-step guide?")) { Start-Process $guide }

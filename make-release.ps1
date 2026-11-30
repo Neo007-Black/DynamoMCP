@@ -28,18 +28,17 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # What a user gets.
 Copy-Item (Join-Path $root "dist\Dynamo2") $stage -Recurse
 Copy-Item (Join-Path $root "dist\Dynamo3") $stage -Recurse
-foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "connect-claude-desktop.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "install-tools.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
+foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "install-tools.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
     $src = Join-Path $root $f
     if (Test-Path $src) { Copy-Item $src $stage } else { Write-Warning "Missing $f" }
 }
 
-# Portable Git for Windows and Node.js, so the setup doesn't have to download or winget-install them.
+# Portable Git for Windows (Claude Code on Windows needs it), so the setup doesn't have to download or winget-install it.
 if (-not $NoTools) {
     & (Join-Path $root "fetch-tools.ps1")
     $toolsDest = Join-Path $stage "tools"
     New-Item -ItemType Directory -Force -Path $toolsDest | Out-Null
     Copy-Item (Join-Path $root "tools-cache\PortableGit-64-bit.7z.exe") $toolsDest
-    Copy-Item (Join-Path $root "tools-cache\node-win-x64.zip") $toolsDest
     Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.txt") $toolsDest
 }
 

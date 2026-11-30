@@ -1,8 +1,7 @@
 <#
-  Downloads the portable Git for Windows and Node.js that the Setup.exe carries (Created By TayZar).
+  Downloads the portable Git for Windows that the Setup.exe carries (Created By TayZar).
   Used by make-release.ps1; files are cached in tools-cache\ (not committed).
     tools-cache\PortableGit-64-bit.7z.exe   Git for Windows, portable (Claude Code on Windows needs its bash)
-    tools-cache\node-win-x64.zip            Node.js LTS (only for connecting Claude Desktop through mcp-remote)
 #>
 param([switch]$Force)
 $ErrorActionPreference = "Stop"
@@ -20,17 +19,6 @@ if ($Force -or -not (Test-Path $git)) {
     Write-Host "Downloading $($asset.name)..."
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $git -Headers $headers
     Set-Content -Path (Join-Path $cache "git-version.txt") -Value $rel.tag_name
-}
-
-$node = Join-Path $cache "node-win-x64.zip"
-if ($Force -or -not (Test-Path $node)) {
-    $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -Headers $headers
-    $lts = $index | Where-Object { $_.lts -and ($_.files -contains "win-x64-zip") } | Select-Object -First 1
-    if (-not $lts) { throw "Couldn't find the current Node.js LTS." }
-    $url = "https://nodejs.org/dist/$($lts.version)/node-$($lts.version)-win-x64.zip"
-    Write-Host "Downloading Node.js $($lts.version)..."
-    Invoke-WebRequest -Uri $url -OutFile $node -Headers $headers
-    Set-Content -Path (Join-Path $cache "node-version.txt") -Value $lts.version
 }
 
 Write-Host "Tools ready in $cache" -ForegroundColor Green

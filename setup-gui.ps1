@@ -32,9 +32,6 @@ function Get-DynamoTargets {
     return $list
 }
 
-$claudeDirs = @(Join-Path $env:APPDATA "Claude") + @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages") -Directory -Filter "Claude_*" -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName "LocalCache\Roaming\Claude" })
-$hasClaude  = @($claudeDirs | Where-Object { Test-Path $_ }).Count -gt 0
-$hasNode    = [bool](Get-Command npx -ErrorAction SilentlyContinue)
 $bundled    = Join-Path $here "knowledge"
 $libCount   = if (Test-Path $bundled) { @(Get-ChildItem $bundled -Recurse -Filter *.md).Count } else { 0 }
 
@@ -47,7 +44,7 @@ $fontB  = New-Object System.Drawing.Font("Segoe UI Semibold", 10)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Dynamo MCP $version Setup - $credit"
-$form.ClientSize = New-Object System.Drawing.Size(600, 786)
+$form.ClientSize = New-Object System.Drawing.Size(600, 706)
 $form.StartPosition = "CenterScreen"
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
@@ -118,38 +115,24 @@ function Refresh-Versions {
     else { $skipNote.Text = "" }
 }
 
-# 2. AI app
-New-Heading "2   Connect an AI app" 274
-$chkClaude = New-Object System.Windows.Forms.CheckBox
-$chkClaude.SetBounds(24, 300, 552, 24)
-if (-not $hasClaude) { $chkClaude.Text = "Connect Claude Desktop  (not installed for this user)"; $chkClaude.Enabled = $false }
-elseif (-not $hasNode) { $chkClaude.Text = "Connect Claude Desktop  (installs Node.js too; Claude Desktop must be closed)"; $chkClaude.Checked = $true }
-else { $chkClaude.Text = "Connect Claude Desktop  (Claude Desktop must be closed)"; $chkClaude.Checked = $true }
-$form.Controls.Add($chkClaude)
-$otherApps = New-Object System.Windows.Forms.Label
-$otherApps.Text = "Claude Code, Cursor, VS Code: see the guide (one line each)."
-$otherApps.SetBounds(42, 324, 534, 20)
-$otherApps.ForeColor = $muted
-$form.Controls.Add($otherApps)
-
-# 3. Script library
-New-Heading "3   Script library the AI learns from" 354
+# 2. Script library
+New-Heading "2   Script library the AI learns from" 274
 $chkLib = New-Object System.Windows.Forms.CheckBox
-$chkLib.SetBounds(24, 380, 552, 24)
+$chkLib.SetBounds(24, 300, 552, 24)
 if ($libCount -gt 0) { $chkLib.Text = "Install the included guidance library ($libCount guides)"; $chkLib.Checked = $true }
 else { $chkLib.Text = "Included library (not in this package)"; $chkLib.Enabled = $false }
 $form.Controls.Add($chkLib)
 
 $lblOwn = New-Object System.Windows.Forms.Label
 $lblOwn.Text = "Also learn from my own .dyn folder (optional):"
-$lblOwn.SetBounds(24, 410, 552, 20)
+$lblOwn.SetBounds(24, 330, 552, 20)
 $form.Controls.Add($lblOwn)
 $txtOwn = New-Object System.Windows.Forms.TextBox
-$txtOwn.SetBounds(24, 432, 452, 24)
+$txtOwn.SetBounds(24, 352, 452, 24)
 $form.Controls.Add($txtOwn)
 $btnBrowse = New-Object System.Windows.Forms.Button
 $btnBrowse.Text = "Browse..."
-$btnBrowse.SetBounds(484, 431, 92, 26)
+$btnBrowse.SetBounds(484, 351, 92, 26)
 $btnBrowse.Add_Click({
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
     $dlg.Description = "Choose a folder with your Dynamo .dyn scripts"
@@ -157,24 +140,24 @@ $btnBrowse.Add_Click({
 })
 $form.Controls.Add($btnBrowse)
 
-# 4. Claude chat in Dynamo
-New-Heading "4   Claude chat inside Dynamo" 466
+# 3. Claude chat in Dynamo
+New-Heading "3   Claude chat inside Dynamo" 386
 $chkChat = New-Object System.Windows.Forms.CheckBox
 $chkChat.Text = "Set up Claude chat: add Git for Windows (included) and Claude Code if they're missing"
-$chkChat.SetBounds(24, 490, 552, 24)
+$chkChat.SetBounds(24, 410, 552, 24)
 $chkChat.Checked = $true
 $form.Controls.Add($chkChat)
 $lblChat = New-Object System.Windows.Forms.Label
-$lblChat.SetBounds(42, 516, 434, 72)
+$lblChat.SetBounds(42, 436, 434, 72)
 $lblChat.ForeColor = $muted
 $form.Controls.Add($lblChat)
 $btnLogin = New-Object System.Windows.Forms.Button
 $btnLogin.Text = "Sign in to Claude"
-$btnLogin.SetBounds(484, 516, 92, 34)
+$btnLogin.SetBounds(484, 436, 92, 34)
 $form.Controls.Add($btnLogin)
 $btnSignIn = New-Object System.Windows.Forms.Button
 $btnSignIn.Text = "Test sign-in"
-$btnSignIn.SetBounds(484, 554, 92, 28)
+$btnSignIn.SetBounds(484, 474, 92, 28)
 $form.Controls.Add($btnSignIn)
 # Remember a successful sign-in test, so the sign-in step isn't shown again (no login data is stored, only a date).
 $signedInFile = Join-Path $env:LOCALAPPDATA "DynamoMCP\claude-signed-in.txt"
@@ -214,14 +197,14 @@ $log.ScrollBars = "Vertical"
 $log.ReadOnly = $true
 $log.BackColor = [System.Drawing.Color]::FromArgb(245, 247, 250)
 $log.Font = New-Object System.Drawing.Font("Consolas", 9)
-$log.SetBounds(24, 596, 552, 110)
+$log.SetBounds(24, 516, 552, 110)
 $form.Controls.Add($log)
 function Log([string]$s) { $log.AppendText($s + "`r`n"); [System.Windows.Forms.Application]::DoEvents() }
 
 # Buttons and footer
 $btnInstall = New-Object System.Windows.Forms.Button
 $btnInstall.Text = "Install"
-$btnInstall.SetBounds(384, 722, 92, 32)
+$btnInstall.SetBounds(384, 642, 92, 32)
 $btnInstall.BackColor = $blue
 $btnInstall.ForeColor = [System.Drawing.Color]::White
 $btnInstall.FlatStyle = "Flat"
@@ -232,30 +215,30 @@ $form.AcceptButton = $btnInstall
 
 $btnClose = New-Object System.Windows.Forms.Button
 $btnClose.Text = "Close"
-$btnClose.SetBounds(484, 722, 92, 32)
+$btnClose.SetBounds(484, 642, 92, 32)
 $btnClose.Add_Click({ $form.Close() })
 $form.Controls.Add($btnClose)
 
 $btnUninstall = New-Object System.Windows.Forms.Button
 $btnUninstall.Text = "Uninstall"
-$btnUninstall.SetBounds(24, 722, 92, 32)
+$btnUninstall.SetBounds(24, 642, 92, 32)
 $form.Controls.Add($btnUninstall)
 
 $btnGuide = New-Object System.Windows.Forms.Button
 $btnGuide.Text = "Open guide"
-$btnGuide.SetBounds(124, 722, 100, 32)
+$btnGuide.SetBounds(124, 642, 100, 32)
 $btnGuide.Add_Click({ $g = Join-Path $here "guide.html"; if (Test-Path $g) { Start-Process $g } })
 $form.Controls.Add($btnGuide)
 
 $btnRefresh = New-Object System.Windows.Forms.Button
 $btnRefresh.Text = "Refresh"
-$btnRefresh.SetBounds(232, 722, 80, 32)
+$btnRefresh.SetBounds(232, 642, 80, 32)
 $btnRefresh.Add_Click({ Refresh-Versions })
 $form.Controls.Add($btnRefresh)
 
 $footer = New-Object System.Windows.Forms.Label
 $footer.Text = $credit
-$footer.SetBounds(24, 762, 552, 20)
+$footer.SetBounds(24, 682, 552, 20)
 $footer.TextAlign = "MiddleRight"
 $footer.ForeColor = $blue
 $footer.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9, [System.Drawing.FontStyle]::Italic)
@@ -263,7 +246,7 @@ $form.Controls.Add($footer)
 
 $ver = New-Object System.Windows.Forms.Label
 $ver.Text = "Version $version  -  MIT licence"
-$ver.SetBounds(24, 762, 300, 20)
+$ver.SetBounds(24, 682, 300, 20)
 $ver.ForeColor = $muted
 $ver.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
 $form.Controls.Add($ver)
@@ -336,7 +319,7 @@ $btnInstall.Add_Click({
     $chosen = @()
     $supported = @($script:targets | Where-Object Supported)
     for ($i = 0; $i -lt $versions.Items.Count; $i++) { if ($versions.GetItemChecked($i)) { $chosen += $supported[$i].Version } }
-    if ($chosen.Count -eq 0 -and -not $chkClaude.Checked -and -not $chkLib.Checked -and -not $chkChat.Checked -and -not $txtOwn.Text.Trim()) {
+    if ($chosen.Count -eq 0 -and -not $chkLib.Checked -and -not $chkChat.Checked -and -not $txtOwn.Text.Trim()) {
         [void][System.Windows.Forms.MessageBox]::Show($form, "Nothing is selected.", "Dynamo MCP"); return
     }
     Set-Busy $true
@@ -359,16 +342,6 @@ $btnInstall.Add_Click({
             if ($gb) { $env:CLAUDE_CODE_GIT_BASH_PATH = $gb }
             if (-not $c.Claude) { Install-ClaudeCode }
         }
-        if ($chkClaude.Checked -and -not (Get-Command npx -ErrorAction SilentlyContinue)) {
-            if (Test-Path (Join-Path $bundle "node-win-x64.zip")) { Log "Installing Node.js (included)..."; Run-Script "install-tools.ps1" @{ Node = $true } }
-            else { [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js" "https://nodejs.org") }
-        }
-        if ($chkClaude.Checked) {
-            if (Wait-Closed @("claude") "Claude Desktop") {
-                Log "Connecting Claude Desktop..."
-                Run-Script "connect-claude-desktop.ps1" @{}
-            }
-        }
         if ($chkLib.Checked -and $libCount -gt 0) {
             Log "Installing the script library..."
             $library = Join-Path $env:LOCALAPPDATA "DynamoMCP\knowledge"
@@ -385,7 +358,7 @@ $btnInstall.Add_Click({
             else { Log "Folder not found: $own" }
         }
         Log ""
-        Log "All done. Open Revit, start Dynamo, then start your AI app."
+        Log "All done. Open Revit and start Dynamo."
         Log "In Dynamo look for the 'Dynamo MCP' menu (Extensions, or View in older versions)."
         Log "Claude chat: Dynamo MCP > Open Claude chat... (needs Claude Code signed in, see section 4)."
         Refresh-Versions
@@ -396,7 +369,7 @@ $btnInstall.Add_Click({
             if ($r -eq "Yes") { Open-ClaudeLogin }
             return
         }
-        [void][System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nOpen Revit and Dynamo first, then your AI app, and ask:`n`"Use the dynamo tools: get_status`"`n`n$credit", "Dynamo MCP", "OK", "Information")
+        [void][System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nOpen Revit and Dynamo, then Dynamo MCP > Open Claude chat...`n`n$credit", "Dynamo MCP", "OK", "Information")
     } catch {
         Log ("ERROR: " + $_.Exception.Message)
         [void][System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, "Dynamo MCP - error", "OK", "Error")
@@ -404,13 +377,12 @@ $btnInstall.Add_Click({
 })
 
 $btnUninstall.Add_Click({
-    $r = [System.Windows.Forms.MessageBox]::Show($form, "Remove Dynamo MCP from all Dynamo versions and from Claude Desktop?`n`nYour rules and script library stay in %APPDATA%\DynamoMCP and %LOCALAPPDATA%\DynamoMCP.", "Dynamo MCP", "YesNo", "Question")
+    $r = [System.Windows.Forms.MessageBox]::Show($form, "Remove Dynamo MCP from all Dynamo versions?`n`nYour rules and script library stay in %APPDATA%\DynamoMCP and %LOCALAPPDATA%\DynamoMCP.", "Dynamo MCP", "YesNo", "Question")
     if ($r -ne "Yes") { return }
     Set-Busy $true
     $log.Clear()
     try {
         if (Wait-Closed @("Revit", "DynamoSandbox") "Revit or Dynamo") { Log "Removing from Dynamo..."; Run-Script "install.ps1" @{ Uninstall = $true } }
-        if ($hasClaude -and (Wait-Closed @("claude") "Claude Desktop")) { Log "Removing from Claude Desktop..."; try { Run-Script "connect-claude-desktop.ps1" @{ Remove = $true } } catch { Log $_.Exception.Message } }
         Log "Uninstalled."
         Refresh-Versions
     } catch { Log ("ERROR: " + $_.Exception.Message) }
