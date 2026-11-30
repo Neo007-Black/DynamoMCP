@@ -15,9 +15,9 @@ tools to older versions.
    (the file isn't code-signed). After a moment the installer window opens.
 4. **Choose your options** in the window:
    - **Install into these Dynamo versions**: every supported Dynamo on your PC is listed and ticked.
-   - **Connect an AI app**: tick to connect Claude Desktop (it must be closed; needs Node.js).
+   - **Connect an AI app**: tick to connect Claude Desktop (close it first; Node.js is installed if missing).
    - **Script library**: leave the included guidance library ticked; optionally add a folder of your own `.dyn` scripts.
-   - **Claude chat inside Dynamo**: shows whether Claude Code and Git for Windows are found; **Test sign-in** checks your Claude login.
+   - **Claude chat inside Dynamo**: installs Git for Windows and Claude Code if they're missing; **Sign in to Claude** and **Test sign-in** handle the one-time login.
 5. Click **Install** and wait for "Dynamo MCP is installed."
 6. **Open Revit and start Dynamo.** You'll find the **Dynamo MCP** menu under *Extensions*
    (in Dynamo 2.x it's under *View*).
@@ -26,11 +26,12 @@ To change options or uninstall later, run the Setup.exe again and click **Uninst
 
 ## Chat with Claude inside Dynamo
 
-1. One time only: install Claude Code and sign in with your own Claude account (paid plan: Pro, Max, Team or
-   Enterprise). Open PowerShell and run `irm https://claude.ai/install.ps1 | iex`, then run `claude` and choose
-   **Claude account with subscription**. Git for Windows is needed too. Details: `Claude-Code-Login-Guide.md`.
-2. In Dynamo: **Dynamo MCP → Open Claude chat...**
-3. Ask, for example: *"Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each."*
+1. In the installer, leave **Set up Claude chat** ticked. If Git for Windows or Claude Code is missing, the setup
+   installs it for you.
+2. When it asks, click **Sign in now** and log in once in the browser with your own paid Claude account
+   (choose *Claude account with subscription*, then type `/exit`).
+3. In Dynamo: **Dynamo MCP → Open Claude chat...** and ask, for example:
+   *"Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each."*
 
 In the chat you can pick the model, choose **Build with** (Auto, Nodes only or Python node), attach your selected
 nodes, copy messages and code, undo a reply's changes, and reopen earlier chats from History.
@@ -38,7 +39,8 @@ Dynamo MCP never sees or stores your Claude login.
 
 ## Using Claude Desktop instead
 
-If you ticked **Connect Claude Desktop** in the installer, open Dynamo first, then Claude Desktop, and ask:
+Leave **Connect Claude Desktop** ticked in the installer (it installs Node.js if needed). Then open Dynamo first,
+then Claude Desktop, and ask:
 *"Use the dynamo tools: call get_status."*
 
 ## Supported versions

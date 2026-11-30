@@ -47,7 +47,7 @@ $fontB  = New-Object System.Drawing.Font("Segoe UI Semibold", 10)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Dynamo MCP $version Setup - $credit"
-$form.ClientSize = New-Object System.Drawing.Size(600, 746)
+$form.ClientSize = New-Object System.Drawing.Size(600, 786)
 $form.StartPosition = "CenterScreen"
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
@@ -77,7 +77,7 @@ $title.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 17)
 $header.Controls.Add($title)
 
 $subtitle = New-Object System.Windows.Forms.Label
-$subtitle.Text = "Let AI assistants read and edit your Dynamo graphs  ·  Revit 2020-2026"
+$subtitle.Text = "Let AI assistants read and edit your Dynamo graphs  -  Revit 2020-2026"
 $subtitle.SetBounds(88, 52, 490, 22)
 $subtitle.ForeColor = [System.Drawing.Color]::FromArgb(190, 202, 222)
 $header.Controls.Add($subtitle)
@@ -123,7 +123,7 @@ New-Heading "2   Connect an AI app" 274
 $chkClaude = New-Object System.Windows.Forms.CheckBox
 $chkClaude.SetBounds(24, 300, 552, 24)
 if (-not $hasClaude) { $chkClaude.Text = "Connect Claude Desktop  (not installed for this user)"; $chkClaude.Enabled = $false }
-elseif (-not $hasNode) { $chkClaude.Text = "Connect Claude Desktop  (needs Node.js from nodejs.org first)"; $chkClaude.Enabled = $false }
+elseif (-not $hasNode) { $chkClaude.Text = "Connect Claude Desktop  (installs Node.js too; Claude Desktop must be closed)"; $chkClaude.Checked = $true }
 else { $chkClaude.Text = "Connect Claude Desktop  (Claude Desktop must be closed)"; $chkClaude.Checked = $true }
 $form.Controls.Add($chkClaude)
 $otherApps = New-Object System.Windows.Forms.Label
@@ -158,22 +158,33 @@ $btnBrowse.Add_Click({
 $form.Controls.Add($btnBrowse)
 
 # 4. Claude chat in Dynamo
-New-Heading "4   Claude chat inside Dynamo (optional)" 466
+New-Heading "4   Claude chat inside Dynamo" 466
+$chkChat = New-Object System.Windows.Forms.CheckBox
+$chkChat.Text = "Set up Claude chat: install Git for Windows and Claude Code if they're missing"
+$chkChat.SetBounds(24, 490, 552, 24)
+$chkChat.Checked = $true
+$form.Controls.Add($chkChat)
 $lblChat = New-Object System.Windows.Forms.Label
-$lblChat.SetBounds(24, 492, 452, 56)
+$lblChat.SetBounds(42, 516, 434, 72)
 $lblChat.ForeColor = $muted
 $form.Controls.Add($lblChat)
+$btnLogin = New-Object System.Windows.Forms.Button
+$btnLogin.Text = "Sign in to Claude"
+$btnLogin.SetBounds(484, 516, 92, 34)
+$form.Controls.Add($btnLogin)
 $btnSignIn = New-Object System.Windows.Forms.Button
 $btnSignIn.Text = "Test sign-in"
-$btnSignIn.SetBounds(484, 492, 92, 28)
+$btnSignIn.SetBounds(484, 554, 92, 28)
 $form.Controls.Add($btnSignIn)
 function Refresh-Chat([switch]$SignIn) {
     $c = & (Join-Path $here "check-claude.ps1") -SignIn:$SignIn
     $lines = @($c.Messages)
-    if ($c.Claude -and $c.Git -and -not $SignIn) { $lines += "Uses your own Claude login (paid plan). Click Test sign-in to check it." }
+    if ($c.Claude -and $c.Git -and -not $SignIn) { $lines += "Sign in once with your own paid Claude account (Sign in to Claude), then Test sign-in." }
+    elseif (-not ($c.Claude -and $c.Git)) { $lines += "Leave the box ticked and click Install: the setup installs what's missing." }
     $lblChat.Text = ($lines -join "`r`n")
     $lblChat.ForeColor = if ($c.Claude -and $c.Git -and $c.SignedIn -ne $false) { [System.Drawing.Color]::FromArgb(30, 120, 60) } else { [System.Drawing.Color]::FromArgb(170, 90, 20) }
     $btnSignIn.Enabled = [bool]$c.Claude
+    $btnLogin.Enabled = [bool]$c.Claude
     return $c
 }
 $btnSignIn.Add_Click({
@@ -184,6 +195,7 @@ $btnSignIn.Add_Click({
     catch { $lblChat.Text = "Check failed: " + $_.Exception.Message }
     finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default; $btnSignIn.Enabled = $true }
 })
+$btnLogin.Add_Click({ Open-ClaudeLogin })
 
 # Log
 $log = New-Object System.Windows.Forms.TextBox
@@ -192,14 +204,14 @@ $log.ScrollBars = "Vertical"
 $log.ReadOnly = $true
 $log.BackColor = [System.Drawing.Color]::FromArgb(245, 247, 250)
 $log.Font = New-Object System.Drawing.Font("Consolas", 9)
-$log.SetBounds(24, 556, 552, 110)
+$log.SetBounds(24, 596, 552, 110)
 $form.Controls.Add($log)
 function Log([string]$s) { $log.AppendText($s + "`r`n"); [System.Windows.Forms.Application]::DoEvents() }
 
 # Buttons and footer
 $btnInstall = New-Object System.Windows.Forms.Button
 $btnInstall.Text = "Install"
-$btnInstall.SetBounds(384, 682, 92, 32)
+$btnInstall.SetBounds(384, 722, 92, 32)
 $btnInstall.BackColor = $blue
 $btnInstall.ForeColor = [System.Drawing.Color]::White
 $btnInstall.FlatStyle = "Flat"
@@ -210,38 +222,38 @@ $form.AcceptButton = $btnInstall
 
 $btnClose = New-Object System.Windows.Forms.Button
 $btnClose.Text = "Close"
-$btnClose.SetBounds(484, 682, 92, 32)
+$btnClose.SetBounds(484, 722, 92, 32)
 $btnClose.Add_Click({ $form.Close() })
 $form.Controls.Add($btnClose)
 
 $btnUninstall = New-Object System.Windows.Forms.Button
 $btnUninstall.Text = "Uninstall"
-$btnUninstall.SetBounds(24, 682, 92, 32)
+$btnUninstall.SetBounds(24, 722, 92, 32)
 $form.Controls.Add($btnUninstall)
 
 $btnGuide = New-Object System.Windows.Forms.Button
 $btnGuide.Text = "Open guide"
-$btnGuide.SetBounds(124, 682, 100, 32)
+$btnGuide.SetBounds(124, 722, 100, 32)
 $btnGuide.Add_Click({ $g = Join-Path $here "guide.html"; if (Test-Path $g) { Start-Process $g } })
 $form.Controls.Add($btnGuide)
 
 $btnRefresh = New-Object System.Windows.Forms.Button
 $btnRefresh.Text = "Refresh"
-$btnRefresh.SetBounds(232, 682, 80, 32)
+$btnRefresh.SetBounds(232, 722, 80, 32)
 $btnRefresh.Add_Click({ Refresh-Versions })
 $form.Controls.Add($btnRefresh)
 
 $footer = New-Object System.Windows.Forms.Label
 $footer.Text = $credit
-$footer.SetBounds(24, 722, 552, 20)
+$footer.SetBounds(24, 762, 552, 20)
 $footer.TextAlign = "MiddleRight"
 $footer.ForeColor = $blue
 $footer.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9, [System.Drawing.FontStyle]::Italic)
 $form.Controls.Add($footer)
 
 $ver = New-Object System.Windows.Forms.Label
-$ver.Text = "Version $version  ·  MIT licence"
-$ver.SetBounds(24, 722, 300, 20)
+$ver.Text = "Version $version  -  MIT licence"
+$ver.SetBounds(24, 762, 300, 20)
 $ver.ForeColor = $muted
 $ver.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
 $form.Controls.Add($ver)
@@ -262,8 +274,51 @@ function Run-Script([string]$name, [hashtable]$arguments) {
     & (Join-Path $here $name) @arguments *>&1 | ForEach-Object { Log ("  " + $_.ToString()) }
 }
 
+# ------------------------------------------------------------ installing Claude's tools
+function Refresh-Path {
+    # Programs installed a moment ago are on PATH only for new processes; read it again for this one.
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+    $local = Join-Path $env:USERPROFILE ".local\bin"
+    if ((Test-Path $local) -and ($env:Path -notlike "*$local*")) { $env:Path += ";$local" }
+}
+
+function Run-Wait([string]$file, [string]$arguments, [string]$style = "Minimized") {
+    # Start a program and keep this window responsive until it finishes. Returns the exit code.
+    $p = Start-Process -FilePath $file -ArgumentList $arguments -PassThru -WindowStyle $style
+    while (-not $p.HasExited) { Start-Sleep -Milliseconds 200; [System.Windows.Forms.Application]::DoEvents() }
+    return $p.ExitCode
+}
+
+function Install-WithWinget([string]$id, [string]$name, [string]$page) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Log "  winget (Windows App Installer) isn't available, so $name can't be installed automatically. Opening its download page."
+        Start-Process $page
+        return $false
+    }
+    Log "Installing $name (Windows may ask for permission)..."
+    $code = Run-Wait "winget" "install --id $id -e --source winget --silent --accept-package-agreements --accept-source-agreements"
+    Refresh-Path
+    if ($code -eq 0) { Log "  $name installed."; return $true }
+    Log ("  " + $name + ": winget finished with code $code (it may already be installed, or the install was cancelled).")
+    return $false
+}
+
+function Install-ClaudeCode {
+    Log "Installing Claude Code (official installer from claude.ai)..."
+    $code = Run-Wait "powershell.exe" "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://claude.ai/install.ps1 | iex`"" "Normal"
+    Refresh-Path
+    if ($code -eq 0) { Log "  Claude Code installed." } else { Log "  The Claude Code installer finished with code $code." }
+}
+
+function Open-ClaudeLogin {
+    $c = & (Join-Path $here "check-claude.ps1")
+    if (-not $c.Claude) { [void][System.Windows.Forms.MessageBox]::Show($form, "Claude Code isn't installed yet. Tick the box in section 4 and click Install first.", "Dynamo MCP"); return }
+    [void][System.Windows.Forms.MessageBox]::Show($form, "A Claude window opens next.`n`n1. Choose 'Claude account with subscription'.`n2. Sign in in the browser with your own paid Claude account.`n3. When it says you're signed in, type /exit and close the window.`n`nThen click Test sign-in here.", "Sign in to Claude", "OK", "Information")
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/k title Sign in to Claude && `"$($c.Claude)`""
+}
+
 function Set-Busy([bool]$busy) {
-    foreach ($b in $btnInstall, $btnUninstall, $btnClose, $btnRefresh) { $b.Enabled = -not $busy }
+    foreach ($b in $btnInstall, $btnUninstall, $btnClose, $btnRefresh, $btnLogin, $btnSignIn) { $b.Enabled = -not $busy }
     $form.Cursor = if ($busy) { [System.Windows.Forms.Cursors]::WaitCursor } else { [System.Windows.Forms.Cursors]::Default }
 }
 
@@ -271,7 +326,7 @@ $btnInstall.Add_Click({
     $chosen = @()
     $supported = @($script:targets | Where-Object Supported)
     for ($i = 0; $i -lt $versions.Items.Count; $i++) { if ($versions.GetItemChecked($i)) { $chosen += $supported[$i].Version } }
-    if ($chosen.Count -eq 0 -and -not $chkClaude.Checked -and -not $chkLib.Checked -and -not $txtOwn.Text.Trim()) {
+    if ($chosen.Count -eq 0 -and -not $chkClaude.Checked -and -not $chkLib.Checked -and -not $chkChat.Checked -and -not $txtOwn.Text.Trim()) {
         [void][System.Windows.Forms.MessageBox]::Show($form, "Nothing is selected.", "Dynamo MCP"); return
     }
     Set-Busy $true
@@ -281,6 +336,14 @@ $btnInstall.Add_Click({
             if (-not (Wait-Closed @("Revit", "DynamoSandbox") "Revit or Dynamo")) { return }
             Log "Installing into Dynamo $($chosen -join ', ')..."
             Run-Script "install.ps1" @{ Only = [string[]]$chosen }
+        }
+        if ($chkChat.Checked) {
+            $c = & (Join-Path $here "check-claude.ps1")
+            if (-not $c.Git) { [void](Install-WithWinget "Git.Git" "Git for Windows" "https://git-scm.com/download/win") }
+            if (-not $c.Claude) { Install-ClaudeCode }
+        }
+        if ($chkClaude.Checked -and -not (Get-Command npx -ErrorAction SilentlyContinue)) {
+            [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js" "https://nodejs.org")
         }
         if ($chkClaude.Checked) {
             if (Wait-Closed @("claude") "Claude Desktop") {
@@ -308,6 +371,13 @@ $btnInstall.Add_Click({
         Log "In Dynamo look for the 'Dynamo MCP' menu (Extensions, or View in older versions)."
         Log "Claude chat: Dynamo MCP > Open Claude chat... (needs Claude Code signed in, see section 4)."
         Refresh-Versions
+        $c = $null
+        try { $c = Refresh-Chat } catch { }
+        if ($chkChat.Checked -and $c -and $c.Claude) {
+            $r = [System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nTo use the Claude chat inside Dynamo, sign in to Claude once with your own paid Claude account.`n`nSign in now?", "Dynamo MCP", "YesNo", "Question")
+            if ($r -eq "Yes") { Open-ClaudeLogin }
+            return
+        }
         [void][System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nOpen Revit and Dynamo first, then your AI app, and ask:`n`"Use the dynamo tools: get_status`"`n`n$credit", "Dynamo MCP", "OK", "Information")
     } catch {
         Log ("ERROR: " + $_.Exception.Message)

@@ -95,6 +95,19 @@ Say "Claude chat inside Dynamo (optional)" "White"
 try {
     $c = & (Join-Path $here "check-claude.ps1")
     foreach ($m in $c.Messages) { Say "  $m" $(if ($m -match "not found") { "Yellow" } else { "Gray" }) }
+    if ((-not $c.Git -or -not $c.Claude) -and (Ask "Install what's missing for the Claude chat now?")) {
+        if (-not $c.Git) {
+            if (Get-Command winget -ErrorAction SilentlyContinue) { winget install --id Git.Git -e --source winget --silent --accept-package-agreements --accept-source-agreements }
+            else { Say "  winget isn't available: install Git from https://git-scm.com/download/win" "Yellow" }
+        }
+        if (-not $c.Claude) { powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex" }
+        $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") + ";" + (Join-Path $env:USERPROFILE ".local\bin")
+        $c = & (Join-Path $here "check-claude.ps1")
+        foreach ($m in $c.Messages) { Say "  $m" }
+        if ($c.Claude -and (Ask "Sign in to Claude now? (a Claude window opens; choose 'Claude account with subscription', then /exit)")) {
+            Start-Process -FilePath "cmd.exe" -ArgumentList "/k title Sign in to Claude && `"$($c.Claude)`""
+        }
+    }
     if ($c.Claude -and (Ask "Test that Claude Code is signed in? (one tiny request on your plan)" $false)) {
         $c = & (Join-Path $here "check-claude.ps1") -SignIn
         foreach ($m in $c.Messages) { if ($m -like "Sign-in*" -or $m -like "Fix*") { Say "  $m" $(if ($c.SignedIn) { "Green" } else { "Yellow" }) } }
