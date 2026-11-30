@@ -12,6 +12,10 @@
 param([int]$Port = 3963, [string]$Name = "dynamo", [switch]$Remove)
 $ErrorActionPreference = "Stop"
 
+$bundledNode = Join-Path $env:LOCALAPPDATA "DynamoMCP\tools\node"
+if (-not $Remove -and -not (Get-Command npx -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $bundledNode "npx.cmd"))) {
+    $env:Path = "$bundledNode;$env:Path"   # the copy the Dynamo MCP setup installed
+}
 if (-not $Remove -and -not (Get-Command npx -ErrorAction SilentlyContinue)) {
     throw "npx wasn't found. Install Node.js LTS from https://nodejs.org and run this again."
 }

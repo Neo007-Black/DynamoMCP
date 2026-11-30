@@ -160,7 +160,7 @@ $form.Controls.Add($btnBrowse)
 # 4. Claude chat in Dynamo
 New-Heading "4   Claude chat inside Dynamo" 466
 $chkChat = New-Object System.Windows.Forms.CheckBox
-$chkChat.Text = "Set up Claude chat: install Git for Windows and Claude Code if they're missing"
+$chkChat.Text = "Set up Claude chat: add Git for Windows (included) and Claude Code if they're missing"
 $chkChat.SetBounds(24, 490, 552, 24)
 $chkChat.Checked = $true
 $form.Controls.Add($chkChat)
@@ -347,13 +347,21 @@ $btnInstall.Add_Click({
             Log "Installing into Dynamo $($chosen -join ', ')..."
             Run-Script "install.ps1" @{ Only = [string[]]$chosen }
         }
+        $bundle = Join-Path $here "tools"
         if ($chkChat.Checked) {
             $c = & (Join-Path $here "check-claude.ps1")
-            if (-not $c.Git) { [void](Install-WithWinget "Git.Git" "Git for Windows" "https://git-scm.com/download/win") }
+            if (-not $c.Git) {
+                # the portable copy inside this setup: seconds, no admin prompt; winget only if it isn't there
+                if (Test-Path (Join-Path $bundle "PortableGit-64-bit.7z.exe")) { Log "Installing Git for Windows (included)..."; Run-Script "install-tools.ps1" @{ Git = $true } }
+                else { [void](Install-WithWinget "Git.Git" "Git for Windows" "https://git-scm.com/download/win") }
+            }
+            $gb = [Environment]::GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH", "User")
+            if ($gb) { $env:CLAUDE_CODE_GIT_BASH_PATH = $gb }
             if (-not $c.Claude) { Install-ClaudeCode }
         }
         if ($chkClaude.Checked -and -not (Get-Command npx -ErrorAction SilentlyContinue)) {
-            [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js" "https://nodejs.org")
+            if (Test-Path (Join-Path $bundle "node-win-x64.zip")) { Log "Installing Node.js (included)..."; Run-Script "install-tools.ps1" @{ Node = $true } }
+            else { [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js" "https://nodejs.org") }
         }
         if ($chkClaude.Checked) {
             if (Wait-Closed @("claude") "Claude Desktop") {

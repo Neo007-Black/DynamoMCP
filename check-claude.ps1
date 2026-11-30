@@ -29,7 +29,9 @@ if ($r.Claude) {
     $r.Messages.Add("Claude Code: not found. Install it in PowerShell:  irm https://claude.ai/install.ps1 | iex   then open a new terminal and run  claude  once to sign in.")
 }
 
-$r.Git = [bool](Get-Command git -ErrorAction SilentlyContinue) -or (Test-Path "$env:ProgramFiles\Git\cmd\git.exe")
+$bundledBash = Join-Path $env:LOCALAPPDATA "DynamoMCP\tools\git\bin\bash.exe"
+$userBash = [Environment]::GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH", "User")
+$r.Git = [bool](Get-Command git -ErrorAction SilentlyContinue) -or (Test-Path "$env:ProgramFiles\Git\cmd\git.exe") -or (Test-Path $bundledBash) -or ($userBash -and (Test-Path $userBash))
 $r.Messages.Add($(if ($r.Git) { "Git for Windows: found" } else { "Git for Windows: not found. Claude Code on Windows needs it: https://git-scm.com/download/win (default options)." }))
 
 if ($SignIn -and $r.Claude) {

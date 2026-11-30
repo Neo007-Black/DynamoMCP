@@ -15,9 +15,9 @@ tools to older versions.
    (the file isn't code-signed). After a moment the installer window opens.
 4. **Choose your options** in the window:
    - **Install into these Dynamo versions**: every supported Dynamo on your PC is listed and ticked.
-   - **Connect an AI app**: tick to connect Claude Desktop (close it first; Node.js is installed if missing).
+   - **Connect an AI app**: tick to connect Claude Desktop (close it first). Node.js is included and added if missing.
    - **Script library**: leave the included guidance library ticked; optionally add a folder of your own `.dyn` scripts.
-   - **Claude chat inside Dynamo**: installs Git for Windows and Claude Code if they're missing; **Sign in to Claude** and **Test sign-in** handle the one-time login.
+   - **Claude chat inside Dynamo**: Git for Windows is included and added if missing, and Claude Code is installed from claude.ai; **Sign in to Claude** and **Test sign-in** handle the one-time login.
 5. Click **Install** and wait for "Dynamo MCP is installed."
 6. **Open Revit and start Dynamo.** You'll find the **Dynamo MCP** menu under *Extensions*
    (in Dynamo 2.x it's under *View*).
@@ -27,7 +27,7 @@ To change options or uninstall later, run the Setup.exe again and click **Uninst
 ## Chat with Claude inside Dynamo
 
 1. In the installer, leave **Set up Claude chat** ticked. If Git for Windows or Claude Code is missing, the setup
-   installs it for you.
+   adds it for you (Git comes inside the Setup.exe; Claude Code is downloaded from claude.ai).
 2. When it asks, click **Sign in now** and log in once in the browser with your own paid Claude account
    (choose *Claude account with subscription*, then type `/exit`).
 3. In Dynamo: **Dynamo MCP → Open Claude chat...** and ask, for example:
@@ -73,3 +73,4 @@ See `guide.html` (attached to every release) for the full guide and troubleshoot
 ## License
 
 MIT. Independent project, not made or endorsed by Autodesk or Anthropic.
+The Setup.exe also carries portable Git for Windows (GPLv2) and Node.js (MIT), unchanged; see `THIRD-PARTY-NOTICES.txt`.

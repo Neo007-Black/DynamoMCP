@@ -786,6 +786,15 @@ namespace DynamoMCP
             if (_fast) psi.EnvironmentVariables["MAX_THINKING_TOKENS"] = "1024";
             // Load the Dynamo tools up front instead of making Claude search for them first (saves a round trip).
             psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"] = "false";
+            // Claude Code on Windows needs Git's bash. Revit may have started before the setup added the portable copy,
+            // so pass its path explicitly when this process doesn't know it yet.
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH")))
+            {
+                string bash = Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH", EnvironmentVariableTarget.User);
+                string bundled = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DynamoMCP", "tools", "git", "bin", "bash.exe");
+                if (string.IsNullOrEmpty(bash) && File.Exists(bundled)) bash = bundled;
+                if (!string.IsNullOrEmpty(bash) && File.Exists(bash)) psi.EnvironmentVariables["CLAUDE_CODE_GIT_BASH_PATH"] = bash;
+            }
             if (claude.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || claude.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
             {
                 psi.FileName = "cmd.exe";

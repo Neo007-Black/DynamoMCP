@@ -8,7 +8,7 @@
   SmartScreen may say "Windows protected your PC" (More info > Run anyway); the guide explains this.
   Run from the repository root:  .\make-release.ps1
 #>
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [switch]$NoTools)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $version = ([xml](Get-Content (Join-Path $root "src\DynamoMCP\DynamoMCP.csproj"))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -28,9 +28,19 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # What a user gets.
 Copy-Item (Join-Path $root "dist\Dynamo2") $stage -Recurse
 Copy-Item (Join-Path $root "dist\Dynamo3") $stage -Recurse
-foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "connect-claude-desktop.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
+foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "connect-claude-desktop.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "install-tools.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
     $src = Join-Path $root $f
     if (Test-Path $src) { Copy-Item $src $stage } else { Write-Warning "Missing $f" }
+}
+
+# Portable Git for Windows and Node.js, so the setup doesn't have to download or winget-install them.
+if (-not $NoTools) {
+    & (Join-Path $root "fetch-tools.ps1")
+    $toolsDest = Join-Path $stage "tools"
+    New-Item -ItemType Directory -Force -Path $toolsDest | Out-Null
+    Copy-Item (Join-Path $root "tools-cache\PortableGit-64-bit.7z.exe") $toolsDest
+    Copy-Item (Join-Path $root "tools-cache\node-win-x64.zip") $toolsDest
+    Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.txt") $toolsDest
 }
 
 # The guidance library the AI learns from (knowledge\*.md). The original .dyn scripts stay private and are not shipped.

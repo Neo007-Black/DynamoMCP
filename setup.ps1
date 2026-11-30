@@ -57,12 +57,15 @@ $claudeDirs = @(Join-Path $env:APPDATA "Claude") + @(Get-ChildItem (Join-Path $e
 $hasClaude = @($claudeDirs | Where-Object { Test-Path $_ }).Count -gt 0
 if (-not $hasClaude) {
     Say "Claude Desktop isn't installed for this user; skipping. (Other AI apps: see the guide.)" "DarkGray"
-} elseif (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-    Say "Claude Desktop needs Node.js for this connection, and it isn't installed." "Yellow"
-    Say "Install Node.js LTS from https://nodejs.org, then run Setup again (installing again is safe)." "Yellow"
 } elseif (Ask "Add Dynamo MCP to Claude Desktop?") {
-    Wait-Closed @("claude") "Claude Desktop"
-    & (Join-Path $here "connect-claude-desktop.ps1")
+    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
+        if (Test-Path (Join-Path $here "tools\node-win-x64.zip")) { & (Join-Path $here "install-tools.ps1") -Node }
+        else { Say "Claude Desktop needs Node.js: install the LTS from https://nodejs.org, then run Setup again." "Yellow" }
+    }
+    if (Get-Command npx -ErrorAction SilentlyContinue) {
+        Wait-Closed @("claude") "Claude Desktop"
+        & (Join-Path $here "connect-claude-desktop.ps1")
+    }
 }
 Say ""
 
@@ -97,7 +100,8 @@ try {
     foreach ($m in $c.Messages) { Say "  $m" $(if ($m -match "not found") { "Yellow" } else { "Gray" }) }
     if ((-not $c.Git -or -not $c.Claude) -and (Ask "Install what's missing for the Claude chat now?")) {
         if (-not $c.Git) {
-            if (Get-Command winget -ErrorAction SilentlyContinue) { winget install --id Git.Git -e --source winget --silent --accept-package-agreements --accept-source-agreements }
+            if (Test-Path (Join-Path $here "tools\PortableGit-64-bit.7z.exe")) { & (Join-Path $here "install-tools.ps1") -Git }
+            elseif (Get-Command winget -ErrorAction SilentlyContinue) { winget install --id Git.Git -e --source winget --silent --accept-package-agreements --accept-source-agreements }
             else { Say "  winget isn't available: install Git from https://git-scm.com/download/win" "Yellow" }
         }
         if (-not $c.Claude) { powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex" }

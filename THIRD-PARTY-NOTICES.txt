@@ -1,0 +1,14 @@
+Dynamo MCP (Created By TayZar) - third-party software carried by the Setup.exe
+
+The setup installs these unchanged, only when they are missing, into %LOCALAPPDATA%\DynamoMCP\tools:
+
+Git for Windows (portable)
+  https://gitforwindows.org - licensed under the GNU General Public License v2 and other open-source licences
+  listed in the package. Source code: https://github.com/git-for-windows/git
+
+Node.js (LTS, Windows x64 zip)
+  https://nodejs.org - MIT licence and the licences of its bundled components (LICENSE file in the package).
+  Source code: https://github.com/nodejs/node
+
+Claude Code is NOT included: the setup runs Anthropic's official installer from https://claude.ai,
+and each person signs in with their own Claude account.
