@@ -39,6 +39,7 @@ namespace DynamoMCP
                         ["nodes"] = ws.Nodes.Count(),
                         ["unsaved_changes"] = ws.HasUnsavedChanges,
                         ["run_mode"] = d.RunMode(),
+                        ["python"] = d.PythonInfo(),
                         ["server"] = serverUrl(),
                         ["server_version"] = McpServer.Version,
                         ["rules"] = Rules.Current().Describe(),
@@ -320,7 +321,8 @@ namespace DynamoMCP
             {
                 Name = "add_python_node",
                 Title = "Add a Python node",
-                Description = "Add a Python Script node. Inputs arrive as IN[0], IN[1]...; assign the result to OUT. In Dynamo for Revit use: import clr; clr.AddReference('RevitServices'); from RevitServices.Persistence import DocumentManager; doc = DocumentManager.Instance.CurrentDBDocument. " +
+                Description = "Add a Python Script node. Write the code for this Dynamo's Python engine: get_status shows python.default_engine and its language (IronPython2 = Python 2.7 syntax, no f-strings). Leave 'engine' out to use the default. " +
+                              "Inputs arrive as IN[0], IN[1]...; assign the result to OUT. In Dynamo for Revit use: import clr; clr.AddReference('RevitServices'); from RevitServices.Persistence import DocumentManager; doc = DocumentManager.Instance.CurrentDBDocument. " +
                               "Wrap model changes in TransactionManager.Instance.EnsureInTransaction(doc) / TransactionTaskDone().",
                 Schema = S.Obj(
                     ("script", S.Str("Python code."), true),

@@ -595,8 +595,84 @@ namespace DynamoMCP
                 throw new ToolError("Dynamo didn't accept the new Python script.");
         }
 
+        // ---------------------------------------------------------------- Python engines
+
+        /// <summary>
+        /// The Python engines this Dynamo can use (e.g. IronPython2, CPython3, PythonNet3) and the one new Python nodes get.
+        /// Engines come from Dynamo's PythonEngineManager (2.13+ and packages), the default from Preferences, and where
+        /// neither is readable the version decides: Dynamo 2.0-2.12 = IronPython2, 2.13 and later = CPython3.
+        /// </summary>
+        public Dictionary<string, object> PythonInfo()
+        {
+            var engines = new List<string>();
+            try
+            {
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    Type mgr = null;
+                    try { mgr = asm.GetType("Dynamo.PythonServices.PythonEngineManager", false); } catch { }
+                    if (mgr == null) continue;
+                    var inst = mgr.GetProperty("Instance", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)?.GetValue(null, null);
+                    foreach (var e in R.Seq(R.Get(inst, "AvailableEngines")))
+                    {
+                        string name = R.Str(e, "Name");
+                        if (!string.IsNullOrEmpty(name) && !engines.Contains(name)) engines.Add(name);
+                    }
+                    break;
+                }
+            }
+            catch { }
+
+            Version v = null;
+            try
+            {
+                var core = new string((DynamoVersion() ?? "").TakeWhile(ch => char.IsDigit(ch) || ch == '.').ToArray()).Trim('.');
+                Version.TryParse(core.Contains(".") ? core : core + ".0", out v);
+            }
+            catch { }
+            bool modern = v != null && (v.Major > 2 || (v.Major == 2 && v.Minor >= 13));
+            if (engines.Count == 0)
+            {
+                if (!modern) engines.Add("IronPython2");
+                if (v != null && (v.Major > 2 || v.Minor >= 7)) engines.Add("CPython3");
+            }
+
+            string def = null;
+            try { def = R.Str(R.Get(Model, "PreferenceSettings"), "DefaultPythonEngine"); } catch { }
+            if (string.IsNullOrEmpty(def) || !engines.Contains(def)) def = modern ? (engines.Contains("CPython3") ? "CPython3" : engines.FirstOrDefault()) : "IronPython2";
+            if (string.IsNullOrEmpty(def)) def = modern ? "CPython3" : "IronPython2";
+
+            return new Dictionary<string, object>
+            {
+                ["default_engine"] = def,
+                ["available_engines"] = engines,
+                ["language"] = PythonLanguage(def),
+            };
+        }
+
+        /// <summary>What code to write for an engine, in one line.</summary>
+        public static string PythonLanguage(string engine)
+        {
+            switch (engine)
+            {
+                case "IronPython2":
+                    return "Python 2.7 (IronPython): no f-strings, no type hints, use 'x {0}'.format(...); .NET is native (clr.AddReference, List[ElementId] from System.Collections.Generic).";
+                case "IronPython3":
+                    return "Python 3.4 (IronPython 3): no f-strings; .NET is native (clr.AddReference).";
+                case "PythonNet3":
+                    return "Python 3.11 (PythonNet3): f-strings fine; use clr.AddReference; build .NET lists explicitly (List[ElementId]()); call overloaded .NET methods normally.";
+                case "CPython3":
+                    return "Python 3 (CPython3 on Python.NET 2.5): f-strings fine; use clr.AddReference; convert Python lists to List[ElementId] explicitly; some overloaded .NET methods and interfaces need explicit casts.";
+                default:
+                    return "Python (engine " + engine + ").";
+            }
+        }
+
         public void SetPythonEngine(NodeModel node, string engine)
         {
+            var available = PythonInfo()["available_engines"] as List<string>;
+            if (available != null && available.Count > 0 && !available.Contains(engine))
+                throw new ToolError("This Dynamo has no '" + engine + "' Python engine. Available: " + string.Join(", ", available) + ".");
             // Dynamo 3.x: EngineName (string). Dynamo 2.7-2.19: Engine (enum IronPython2 / CPython3).
             if (R.Set(node, "EngineName", engine)) return;
             if (R.Set(node, "Engine", engine)) return;

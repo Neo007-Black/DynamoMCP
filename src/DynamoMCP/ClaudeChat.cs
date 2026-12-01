@@ -771,7 +771,7 @@ namespace DynamoMCP
             a.Append(" --allowedTools mcp__dynamo");
             a.Append(" --disallowedTools ").Append(Q("Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read,Glob,Grep,Task"));
             a.Append(" --max-turns 60");
-            a.Append(" --append-system-prompt ").Append(Q(BuildSystemPrompt(_buildMode)));
+            a.Append(" --append-system-prompt ").Append(Q(BuildSystemPrompt(_buildMode) + DynamoContext()));
             if (!string.IsNullOrEmpty(_sessionId)) a.Append(" --resume ").Append(_sessionId);
 
             var psi = new ProcessStartInfo
@@ -1139,6 +1139,21 @@ namespace DynamoMCP
         }
 
         // ---------- prompt + rendering ----------
+
+        /// <summary>This Dynamo's version and Python engine, so Python code fits it without asking get_status.</summary>
+        private string DynamoContext()
+        {
+            if (_dyn == null) return "";
+            try
+            {
+                var py = _dyn.PythonInfo();
+                var engines = py["available_engines"] as List<string>;
+                return " THIS DYNAMO: version " + _dyn.DynamoVersion() + ". Python nodes use the " + py["default_engine"] + " engine by default" +
+                       (engines != null && engines.Count > 1 ? " (also available: " + string.Join(", ", engines) + ")" : "") +
+                       ". Write Python for it: " + py["language"] + " Leave add_python_node's engine argument out unless the person asks for another engine.";
+            }
+            catch { return ""; }
+        }
 
         /// <summary>The build mode, written into the message itself so it outweighs the general node-order rules.</summary>
         private static string BuildModeNote(string buildMode)
