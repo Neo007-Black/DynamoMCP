@@ -9,7 +9,7 @@ namespace DynamoMCP
 {
     /// <summary>
     /// Dynamo loads this view extension from the package's extra/ folder. On load it starts a local
-    /// MCP server so AI clients (Claude, Cursor, VS Code...) can read and edit the open graph.
+    /// MCP server so AI clients (Claude, Codex, Cursor, VS Code...) can read and edit the open graph.
     /// Port: DYNAMO_MCP_PORT, else 3963 (the next free one if taken, e.g. a second Revit version).
     /// pkg.json lists no node_libraries, so Dynamo never imports this assembly as nodes.
     /// </summary>
@@ -87,7 +87,7 @@ namespace DynamoMCP
             try
             {
                 var root = new MenuItem { Header = "Dynamo MCP" };
-                var chat = new MenuItem { Header = "Open Claude chat..." };
+                var chat = new MenuItem { Header = "Open chat..." };
                 chat.Click += (s, e) =>
                 {
                     try

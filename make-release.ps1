@@ -28,10 +28,16 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # What a user gets.
 Copy-Item (Join-Path $root "dist\Dynamo2") $stage -Recurse
 Copy-Item (Join-Path $root "dist\Dynamo3") $stage -Recurse
-foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "install-tools.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
+foreach ($f in "Setup.cmd", "Uninstall.cmd", "setup.ps1", "setup-gui.ps1", "install.ps1", "set-knowledge-folder.ps1", "update-rules.ps1", "check-claude.ps1", "check-codex.ps1", "install-tools.ps1", "install-tyro.ps1", "Claude-Code-Login-Guide.md", "guide.html", "README.md", "LICENSE") {
     $src = Join-Path $root $f
     if (Test-Path $src) { Copy-Item $src $stage } else { Write-Warning "Missing $f" }
 }
+
+$tyro = Join-Path $root "skills\tyro\SKILL.md"
+if (-not (Test-Path -LiteralPath $tyro -PathType Leaf)) { throw "The bundled TYRO skill is missing: $tyro" }
+$tyroStage = Join-Path $stage "skills\tyro"
+New-Item -ItemType Directory -Force -Path $tyroStage | Out-Null
+Copy-Item -LiteralPath $tyro -Destination $tyroStage
 
 # Portable Git for Windows (Claude Code on Windows needs it), so the setup doesn't have to download or winget-install it.
 if (-not $NoTools) {

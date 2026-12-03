@@ -27,8 +27,8 @@ function Wait-Closed([string[]]$names, [string]$what) {
 }
 
 Say ""
-Say "  Dynamo MCP 1.0.0" "Cyan"
-Say "  Lets AI assistants (Claude, Cursor, VS Code) read and edit your Dynamo graphs." "Cyan"
+Say "  Dynamo MCP 1.1.0" "Cyan"
+Say "  Lets AI assistants (Claude, Codex, Cursor, VS Code) read and edit your Dynamo graphs." "Cyan"
 Say "  For Dynamo 2.x / 3.x = Revit 2020-2026 (and Revit 2019 with Dynamo 2.0)." "Cyan"
 Say "  Created By TayZar" "DarkCyan"
 Say ""
@@ -68,11 +68,15 @@ if ($folder) {
     else { Say "Folder not found: $folder (you can add it later with set-knowledge-folder.ps1)" "Yellow" }
 }
 
-# ---------------------------------------------------------------- rules + Claude chat
+# ---------------------------------------------------------------- rules + chat providers
 Say ""
 try { & (Join-Path $here "update-rules.ps1") } catch { Say $_.Exception.Message "Yellow" }
 Say ""
-Say "Claude chat inside Dynamo (optional)" "White"
+Say "Chat inside Dynamo (optional)" "White"
+try {
+    $codex = & (Join-Path $here "check-codex.ps1") -SignIn
+    Say "  $($codex.Message)" $(if ($codex.SignedIn) { "Green" } else { "Yellow" })
+} catch { Say $_.Exception.Message "Yellow" }
 try {
     $c = & (Join-Path $here "check-claude.ps1")
     foreach ($m in $c.Messages) { Say "  $m" $(if ($m -match "not found") { "Yellow" } else { "Gray" }) }
@@ -96,11 +100,21 @@ try {
     }
 } catch { Say $_.Exception.Message "Yellow" }
 
+try {
+    $tyroInstaller = Join-Path $here "install-tyro.ps1"
+    $tyro = & $tyroInstaller
+    if ($tyro.CanInstall) {
+        if (Ask "Install the TYRO skill for Codex?" $false) {
+            Say ((& $tyroInstaller -Install).Message) "Green"
+        }
+    } else { Say "  $($tyro.Message)" "Gray" }
+} catch { Say $_.Exception.Message "Yellow" }
+
 # ---------------------------------------------------------------- done
 Say ""
 Say "All done." "Green"
 Say "  1. Open Revit and start Dynamo. Look for 'Dynamo MCP' under Extensions (or View in older Dynamo)."
-Say "  2. Chat inside Dynamo: Dynamo MCP > Open Claude chat..."
+Say "  2. Open Dynamo MCP > Open chat... and choose a Claude Code or Codex CLI model."
 Say ""
 $guide = Join-Path $here "guide.html"
 if ((Test-Path $guide) -and (Ask "Open the step-by-step guide?")) { Start-Process $guide }

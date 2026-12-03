@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $here    = $PSScriptRoot
-$version = "1.0.0"
+$version = "1.1.0"
 $credit  = "Created By TayZar"
 
 # ------------------------------------------------------------------ what's on this PC
@@ -44,7 +44,7 @@ $fontB  = New-Object System.Drawing.Font("Segoe UI Semibold", 10)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Dynamo MCP $version Setup - $credit"
-$form.ClientSize = New-Object System.Drawing.Size(600, 706)
+$form.ClientSize = New-Object System.Drawing.Size(600, 746)
 $form.StartPosition = "CenterScreen"
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
@@ -140,24 +140,24 @@ $btnBrowse.Add_Click({
 })
 $form.Controls.Add($btnBrowse)
 
-# 3. Claude chat in Dynamo
-New-Heading "3   Claude chat inside Dynamo" 386
+# 3. Chat in Dynamo
+New-Heading "3   Chat inside Dynamo" 386
 $chkChat = New-Object System.Windows.Forms.CheckBox
 $chkChat.Text = "Set up Claude chat: add Git for Windows (included) and Claude Code if they're missing"
 $chkChat.SetBounds(24, 410, 552, 24)
 $chkChat.Checked = $true
 $form.Controls.Add($chkChat)
 $lblChat = New-Object System.Windows.Forms.Label
-$lblChat.SetBounds(42, 436, 434, 72)
+$lblChat.SetBounds(42, 436, 382, 64)
 $lblChat.ForeColor = $muted
 $form.Controls.Add($lblChat)
 $btnLogin = New-Object System.Windows.Forms.Button
 $btnLogin.Text = "Sign in to Claude"
-$btnLogin.SetBounds(484, 436, 92, 34)
+$btnLogin.SetBounds(432, 436, 144, 28)
 $form.Controls.Add($btnLogin)
 $btnSignIn = New-Object System.Windows.Forms.Button
-$btnSignIn.Text = "Test sign-in"
-$btnSignIn.SetBounds(484, 474, 92, 28)
+$btnSignIn.Text = "Test Claude sign-in"
+$btnSignIn.SetBounds(432, 470, 144, 28)
 $form.Controls.Add($btnSignIn)
 # Remember a successful sign-in test, so the sign-in step isn't shown again (no login data is stored, only a date).
 $signedInFile = Join-Path $env:LOCALAPPDATA "DynamoMCP\claude-signed-in.txt"
@@ -190,6 +190,50 @@ $btnSignIn.Add_Click({
 })
 $btnLogin.Add_Click({ Open-ClaudeLogin })
 
+$lblCodex = New-Object System.Windows.Forms.Label
+$lblCodex.SetBounds(24, 511, 400, 26)
+$lblCodex.TextAlign = "MiddleLeft"
+$form.Controls.Add($lblCodex)
+$btnCodexSignIn = New-Object System.Windows.Forms.Button
+$btnCodexSignIn.Text = "Check Codex sign-in"
+$btnCodexSignIn.SetBounds(432, 511, 144, 26)
+$form.Controls.Add($btnCodexSignIn)
+$chkTyro = New-Object System.Windows.Forms.CheckBox
+$chkTyro.SetBounds(24, 542, 552, 24)
+$form.Controls.Add($chkTyro)
+
+function Refresh-CodexChat([switch]$SignIn) {
+    try {
+        $status = & (Join-Path $here "check-codex.ps1") -SignIn:$SignIn
+        $lblCodex.Text = $status.Message
+        $lblCodex.ForeColor = if ($status.Found -and $status.SignedIn -ne $false) { $muted } else { [System.Drawing.Color]::FromArgb(170, 90, 20) }
+        $btnCodexSignIn.Enabled = $status.Found
+    } catch {
+        $lblCodex.Text = "Codex CLI: check failed. See the log below."
+        Log $_.Exception.Message
+    }
+}
+
+$btnCodexSignIn.Add_Click({
+    $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
+    try { Refresh-CodexChat -SignIn }
+    finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
+})
+
+function Refresh-Tyro {
+    try {
+        $status = & (Join-Path $here "install-tyro.ps1")
+        $chkTyro.Text = $status.Message
+        $chkTyro.Enabled = $status.CanInstall
+        if (-not $status.CanInstall) { $chkTyro.Checked = $false }
+    } catch {
+        $chkTyro.Text = "TYRO: installation status unavailable."
+        $chkTyro.Enabled = $false
+        $chkTyro.Checked = $false
+        Log $_.Exception.Message
+    }
+}
+
 # Log
 $log = New-Object System.Windows.Forms.TextBox
 $log.Multiline = $true
@@ -197,14 +241,14 @@ $log.ScrollBars = "Vertical"
 $log.ReadOnly = $true
 $log.BackColor = [System.Drawing.Color]::FromArgb(245, 247, 250)
 $log.Font = New-Object System.Drawing.Font("Consolas", 9)
-$log.SetBounds(24, 516, 552, 110)
+$log.SetBounds(24, 574, 552, 92)
 $form.Controls.Add($log)
 function Log([string]$s) { $log.AppendText($s + "`r`n"); [System.Windows.Forms.Application]::DoEvents() }
 
 # Buttons and footer
 $btnInstall = New-Object System.Windows.Forms.Button
 $btnInstall.Text = "Install"
-$btnInstall.SetBounds(384, 642, 92, 32)
+$btnInstall.SetBounds(384, 682, 92, 32)
 $btnInstall.BackColor = $blue
 $btnInstall.ForeColor = [System.Drawing.Color]::White
 $btnInstall.FlatStyle = "Flat"
@@ -215,30 +259,35 @@ $form.AcceptButton = $btnInstall
 
 $btnClose = New-Object System.Windows.Forms.Button
 $btnClose.Text = "Close"
-$btnClose.SetBounds(484, 642, 92, 32)
+$btnClose.SetBounds(484, 682, 92, 32)
 $btnClose.Add_Click({ $form.Close() })
 $form.Controls.Add($btnClose)
 
 $btnUninstall = New-Object System.Windows.Forms.Button
 $btnUninstall.Text = "Uninstall"
-$btnUninstall.SetBounds(24, 642, 92, 32)
+$btnUninstall.SetBounds(24, 682, 92, 32)
 $form.Controls.Add($btnUninstall)
 
 $btnGuide = New-Object System.Windows.Forms.Button
 $btnGuide.Text = "Open guide"
-$btnGuide.SetBounds(124, 642, 100, 32)
+$btnGuide.SetBounds(124, 682, 100, 32)
 $btnGuide.Add_Click({ $g = Join-Path $here "guide.html"; if (Test-Path $g) { Start-Process $g } })
 $form.Controls.Add($btnGuide)
 
 $btnRefresh = New-Object System.Windows.Forms.Button
 $btnRefresh.Text = "Refresh"
-$btnRefresh.SetBounds(232, 642, 80, 32)
-$btnRefresh.Add_Click({ Refresh-Versions })
+$btnRefresh.SetBounds(232, 682, 80, 32)
+$btnRefresh.Add_Click({
+    Refresh-Versions
+    try { [void](Refresh-Chat) } catch { Log $_.Exception.Message }
+    Refresh-CodexChat
+    Refresh-Tyro
+})
 $form.Controls.Add($btnRefresh)
 
 $footer = New-Object System.Windows.Forms.Label
 $footer.Text = $credit
-$footer.SetBounds(24, 682, 552, 20)
+$footer.SetBounds(24, 722, 552, 20)
 $footer.TextAlign = "MiddleRight"
 $footer.ForeColor = $blue
 $footer.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9, [System.Drawing.FontStyle]::Italic)
@@ -246,7 +295,7 @@ $form.Controls.Add($footer)
 
 $ver = New-Object System.Windows.Forms.Label
 $ver.Text = "Version $version  -  MIT licence"
-$ver.SetBounds(24, 682, 300, 20)
+$ver.SetBounds(24, 722, 300, 20)
 $ver.ForeColor = $muted
 $ver.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
 $form.Controls.Add($ver)
@@ -305,7 +354,7 @@ function Install-ClaudeCode {
 
 function Open-ClaudeLogin {
     $c = & (Join-Path $here "check-claude.ps1")
-    if (-not $c.Claude) { [void][System.Windows.Forms.MessageBox]::Show($form, "Claude Code isn't installed yet. Tick the box in section 4 and click Install first.", "Dynamo MCP"); return }
+    if (-not $c.Claude) { [void][System.Windows.Forms.MessageBox]::Show($form, "Claude Code isn't installed yet. Select Set up Claude chat and click Install first.", "Dynamo MCP"); return }
     [void][System.Windows.Forms.MessageBox]::Show($form, "A Claude window opens next.`n`n1. Choose 'Claude account with subscription'.`n2. Sign in in the browser with your own paid Claude account.`n3. When it says you're signed in, type /exit and close the window.`n`nThen click Test sign-in here.", "Sign in to Claude", "OK", "Information")
     Start-Process -FilePath "cmd.exe" -ArgumentList "/k title Sign in to Claude && `"$($c.Claude)`""
 }
@@ -319,7 +368,9 @@ $btnInstall.Add_Click({
     $chosen = @()
     $supported = @($script:targets | Where-Object Supported)
     for ($i = 0; $i -lt $versions.Items.Count; $i++) { if ($versions.GetItemChecked($i)) { $chosen += $supported[$i].Version } }
-    if ($chosen.Count -eq 0 -and -not $chkLib.Checked -and -not $chkChat.Checked -and -not $txtOwn.Text.Trim()) {
+    $own = $txtOwn.Text.Trim().Trim('"')
+    $installDynamoOptions = $chosen.Count -gt 0 -or $chkChat.Checked -or $chkLib.Checked -or $own
+    if (-not $installDynamoOptions -and -not $chkTyro.Checked) {
         [void][System.Windows.Forms.MessageBox]::Show($form, "Nothing is selected.", "Dynamo MCP"); return
     }
     Set-Busy $true
@@ -350,17 +401,24 @@ $btnInstall.Add_Click({
             Copy-Item $bundled $library -Recurse
             Run-Script "set-knowledge-folder.ps1" @{ Folder = $library }
         }
-        Log "Updating your rules with the latest guidelines..."
-        try { Run-Script "update-rules.ps1" @{} } catch { Log ("  " + $_.Exception.Message) }
-        $own = $txtOwn.Text.Trim().Trim('"')
+        if ($installDynamoOptions) {
+            Log "Updating your rules with the latest guidelines..."
+            try { Run-Script "update-rules.ps1" @{} } catch { Log ("  " + $_.Exception.Message) }
+        }
         if ($own) {
             if (Test-Path $own -PathType Container) { Log "Adding your folder..."; Run-Script "set-knowledge-folder.ps1" @{ Folder = $own } }
             else { Log "Folder not found: $own" }
         }
+        if ($chkTyro.Checked) {
+            try { Log ((& (Join-Path $here "install-tyro.ps1") -Install).Message) }
+            catch { Log ("Could not install TYRO: " + $_.Exception.Message) }
+            Refresh-Tyro
+        }
+        if (-not $installDynamoOptions) { return }
         Log ""
         Log "All done. Open Revit and start Dynamo."
         Log "In Dynamo look for the 'Dynamo MCP' menu (Extensions, or View in older versions)."
-        Log "Claude chat: Dynamo MCP > Open Claude chat... (needs Claude Code signed in, see section 4)."
+        Log "Chat: Dynamo MCP > Open chat... then choose a Claude Code or Codex CLI model."
         Refresh-Versions
         $c = $null
         try { $c = Refresh-Chat } catch { }
@@ -369,7 +427,7 @@ $btnInstall.Add_Click({
             if ($r -eq "Yes") { Open-ClaudeLogin }
             return
         }
-        [void][System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nOpen Revit and Dynamo, then Dynamo MCP > Open Claude chat...`n`n$credit", "Dynamo MCP", "OK", "Information")
+        [void][System.Windows.Forms.MessageBox]::Show($form, "Dynamo MCP is installed.`n`nOpen Revit and Dynamo, then Dynamo MCP > Open chat...`n`n$credit", "Dynamo MCP", "OK", "Information")
     } catch {
         Log ("ERROR: " + $_.Exception.Message)
         [void][System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, "Dynamo MCP - error", "OK", "Error")
@@ -391,5 +449,7 @@ $btnUninstall.Add_Click({
 
 Refresh-Versions
 try { [void](Refresh-Chat) } catch { $lblChat.Text = "Couldn't check Claude Code: " + $_.Exception.Message }
+Refresh-CodexChat
+Refresh-Tyro
 Log "Ready. Choose what to install and click Install."
 [void]$form.ShowDialog()

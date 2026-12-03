@@ -1,22 +1,11 @@
-## Dynamo MCP 1.0.0
+## Dynamo MCP 1.1.0
 
-First public release. Created By TayZar.
+Download `DynamoMCP-1.1.0-Setup.exe` from the release assets. Close Revit and Dynamo before running setup.
 
-**Download:** `DynamoMCP-1.0.0-Setup.exe` below. Close Revit, run it, and follow the installer window (step by step in the README and `guide.html`).
-Windows may show "Windows protected your PC" because the installer isn't code-signed: choose More info > Run anyway.
+- Choose Claude Code or Codex CLI inside **Dynamo MCP → Open chat…**. The Codex menu offers numbered GPT models and a Default option. Chat history preserves the provider and Codex model.
+- Check Codex sign-in in Setup. Install Codex CLI and run `codex login` before using it in Dynamo.
+- Optionally install the TYRO skill for pyRevit tools and Dynamo Python nodes. Setup preserves an existing TYRO skill. Use `$tyro` in Codex to start.
+- The chat supplies the local MCP access token. Tools marked ask-first open an Allow / Deny dialog in Dynamo.
+- The chat receives Dynamo's default Python engine when generating Python nodes.
 
-### What's in it
-- MCP server inside Dynamo 2.x and 3.x (Revit 2020–2026, and Revit 2019 with Dynamo 2.0): 39 tools to read, build and edit graphs.
-- "Watch it build": nodes slide in and wires draw themselves while the AI builds.
-- Claude chat inside Dynamo: dark panel, streaming replies, code boxes with Copy, change summary with Undo,
-  history, "use selection", Build with (Auto / Nodes only / Python), model picker. Uses your own Claude Code login.
-- Rules you control (`%APPDATA%\DynamoMCP\rules.json`): node order, ask-first tools, read-only mode, guidelines.
-- Built-in guidance library for the AI (general approaches for sheets, views, rooms, areas, grids, ramps, topo and more).
-- Update notifications: Dynamo MCP tells you when a newer release is on GitHub.
-- Security: the MCP server needs an access token (the chat panel sends it automatically),
-  and "ask first" actions open an Allow / Deny window in Dynamo that the AI can't click for you.
-- All-in-one setup: portable Git for Windows is included; Claude Code is installed from claude.ai if missing.
-
-### Needs
-- A paid Claude plan (Pro, Max, Team or Enterprise). The installer adds Git for Windows and Claude Code if they're missing,
-  then you sign in once with your own Claude account.
+This release covers Dynamo 2.x and 3.x.
