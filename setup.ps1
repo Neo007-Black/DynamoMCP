@@ -27,7 +27,7 @@ function Wait-Closed([string[]]$names, [string]$what) {
 }
 
 Say ""
-Say "  Dynamo MCP 1.0.0" "Cyan"
+Say "  Dynamo MCP 1.1.0" "Cyan"
 Say "  Lets AI assistants (Claude, Codex, Cursor, VS Code) read and edit your Dynamo graphs." "Cyan"
 Say "  For Dynamo 2.x / 3.x = Revit 2020-2026 (and Revit 2019 with Dynamo 2.0)." "Cyan"
 Say "  Created By TayZar" "DarkCyan"

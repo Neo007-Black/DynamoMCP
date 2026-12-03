@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $here    = $PSScriptRoot
-$version = "1.0.0"
+$version = "1.1.0"
 $credit  = "Created By TayZar"
 
 # ------------------------------------------------------------------ what's on this PC

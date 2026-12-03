@@ -14,7 +14,7 @@ namespace DynamoMCP
     /// </summary>
     internal sealed class McpServer : IDisposable
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         private static readonly string[] Protocols = { "2025-06-18", "2025-03-26", "2024-11-05" };
 
         private readonly HttpListener _listener;
