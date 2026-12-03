@@ -27,7 +27,22 @@ namespace DynamoMCP
 
         public static string Find()
         {
-            string[] names = { "claude.exe", "claude.cmd" };
+            string cli = FindOnPath("claude.exe", "claude.cmd");
+            if (cli != null) return cli;
+            try
+            {
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string f1 = Path.Combine(home, ".local", "bin", "claude.exe");
+                if (File.Exists(f1)) return f1;
+                string f2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "claude.cmd");
+                if (File.Exists(f2)) return f2;
+            }
+            catch { }
+            return null;
+        }
+
+        public static string FindOnPath(params string[] names)
+        {
             string path = Environment.GetEnvironmentVariable("PATH") ?? "";
             foreach (var raw in path.Split(Path.PathSeparator))
             {
@@ -43,15 +58,6 @@ namespace DynamoMCP
                     catch { }
                 }
             }
-            try
-            {
-                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                string f1 = Path.Combine(home, ".local", "bin", "claude.exe");
-                if (File.Exists(f1)) return f1;
-                string f2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "claude.cmd");
-                if (File.Exists(f2)) return f2;
-            }
-            catch { }
             return null;
         }
 
@@ -71,9 +77,7 @@ namespace DynamoMCP
     }
 
     /// <summary>
-    /// A chat window inside Dynamo (dark, Dynamo-like). Each message runs the user's own Claude Code (claude -p,
-    /// stream-json) in the background, connected to this Dynamo MCP server, and shows the reply as it streams in.
-    /// The panel never reads or stores any Claude login: Claude Code signs in by itself.
+    /// A chat window inside Dynamo. The selected CLI manages sign-in and connects to this Dynamo MCP server.
     /// </summary>
     internal sealed class ClaudeChatWindow : Window
     {
@@ -147,6 +151,9 @@ namespace DynamoMCP
         private UpdateInfo _update;
 
         private string _model = "sonnet";
+        private string _codexModel;
+        private bool _useCodex;
+        private string ProviderName => _useCodex ? "Codex CLI" : "Claude Code";
         private string _buildMode = "auto";
         private bool _fast = true;
 
@@ -157,6 +164,7 @@ namespace DynamoMCP
         private StackPanel _curBubble;
         private bool _gotDelta;
         private bool _gotResult;
+        private string _codexError;
         private bool _closeForGood;
         private readonly Stopwatch _clock = new Stopwatch();
 
@@ -180,7 +188,7 @@ namespace DynamoMCP
         {
             _serverUrl = serverUrl;
             _dyn = dyn;
-            Title = "Claude chat - Dynamo MCP";
+            Title = "Dynamo MCP chat";
             Width = 420;
             Height = 680;
             MinWidth = 340;
@@ -300,7 +308,7 @@ namespace DynamoMCP
 
             // header: title, model chip, history, new chat, settings
             var header = new DockPanel { LastChildFill = false };
-            var title = new TextBlock { Text = "Claude chat", FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = TextBrush, VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = "Dynamo MCP chat", FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = TextBrush, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(title, Dock.Left);
             header.Children.Add(title);
             _settingsBtn = IconButton(IconSettings, "Settings", ShowSettings);
@@ -313,7 +321,7 @@ namespace DynamoMCP
             DockPanel.SetDock(_historyBtn, Dock.Right);
             header.Children.Add(_historyBtn);
             _modelChip = Chip(null, "Sonnet", true, out _modelText);
-            _modelChip.ToolTip = "Model: Sonnet (balanced), Opus (most capable, slowest), Haiku (fastest)";
+            _modelChip.ToolTip = "Choose a Claude model or Codex CLI";
             _modelChip.VerticalAlignment = VerticalAlignment.Center;
             Clickable(_modelChip, ShowModelMenu, ChipBrush, ChipHover);
             DockPanel.SetDock(_modelChip, Dock.Right);
@@ -441,12 +449,45 @@ namespace DynamoMCP
             foreach (var m in new[] { new[] { "sonnet", "Sonnet", "balanced (default)" }, new[] { "opus", "Opus", "most capable, slowest" }, new[] { "haiku", "Haiku", "fastest" } })
             {
                 string tag = m[0], name = m[1];
-                var mi = new MenuItem { Header = name + "  -  " + m[2], IsCheckable = true, IsChecked = _model == tag };
-                mi.Click += (s, e) => { _model = tag; _modelText.Text = name; };
+                var mi = new MenuItem { Header = name + "  -  " + m[2], IsCheckable = true, IsChecked = !_useCodex && _model == tag };
+                mi.Click += (s, e) => SelectModel(false, tag);
                 menu.Items.Add(mi);
             }
+            menu.Items.Add(new Separator());
+            var codex = new MenuItem { Header = "Codex CLI" };
+            codex.Items.Add(CodexModelItem(null, "Default"));
+            foreach (var model in CodexCli.Models)
+                codex.Items.Add(CodexModelItem(model.Key, model.Value));
+            menu.Items.Add(codex);
             menu.PlacementTarget = _modelChip;
             menu.IsOpen = true;
+        }
+
+        private MenuItem CodexModelItem(string id, string label)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = _useCodex && _codexModel == id };
+            item.Click += (s, e) => SelectModel(true, id);
+            return item;
+        }
+
+        private void SelectModel(bool useCodex, string model)
+        {
+            if (_proc != null) return;
+            if (_useCodex != useCodex && _msgs.Count > 0) NewChat();
+            if (useCodex) _codexModel = model;
+            else _model = model;
+            SetProvider(useCodex);
+            if (useCodex) SaveChat();
+        }
+
+        private void SetProvider(bool useCodex)
+        {
+            _useCodex = useCodex;
+            if (useCodex)
+                _modelText.Text = _codexModel != null && CodexCli.Models.TryGetValue(_codexModel, out string label) ? label : "Codex CLI";
+            else
+                _modelText.Text = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(_model);
+            _fastChip.Visibility = useCodex ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void ShowBuildMenu()
@@ -552,7 +593,7 @@ namespace DynamoMCP
         {
             var panel = new StackPanel { Margin = new Thickness(4, 50, 4, 10) };
             panel.Children.Add(new TextBlock { Text = "What should we build?", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = TextBrush, HorizontalAlignment = HorizontalAlignment.Center });
-            panel.Children.Add(new TextBlock { Text = "Uses your Claude login and your Dynamo MCP rules", Foreground = MutedBrush, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 14) });
+            panel.Children.Add(new TextBlock { Text = "Uses your CLI sign-in and your Dynamo MCP rules", Foreground = MutedBrush, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 14) });
             var ideas = new[]
             {
                 new[] { IconGrid, "Make a 5 x 5 grid of points, 1000 mm apart" },
@@ -692,7 +733,7 @@ namespace DynamoMCP
             ScrollEnd();
         }
 
-        // ---------- running Claude ----------
+        // ---------- running the selected CLI ----------
 
         private void NewChat()
         {
@@ -714,7 +755,7 @@ namespace DynamoMCP
             _sendBtn.Tag = _sendBtn.Background;
             _sendBtn.ToolTip = busy ? "Stop (Esc)" : "Send (Enter)";
             foreach (var c in new[] { _modelChip, _buildChip, _fastChip }) c.Opacity = busy ? 0.5 : 1;
-            _phase = "Starting Claude";
+            _phase = "Starting " + ProviderName;
             if (busy) { _clock.Restart(); _timer.Start(); }
             else _timer.Stop();
         }
@@ -737,11 +778,11 @@ namespace DynamoMCP
             string text = _input.Text.Trim();
             if (text.Length == 0) return;
 
-            string claude = ClaudeCli.Find();
-            if (claude == null) { AddError(ClaudeCli.InstallHelp); return; }
+            string cli = _useCodex ? CodexCli.Find() : ClaudeCli.Find();
+            if (cli == null) { AddError(_useCodex ? CodexCli.InstallHelp : ClaudeCli.InstallHelp); return; }
             string url = null;
             try { url = _serverUrl(); } catch { }
-            if (string.IsNullOrEmpty(url)) { AddError("The Dynamo MCP server is not running, so there is nothing for Claude to talk to."); return; }
+            if (string.IsNullOrEmpty(url)) { AddError("The Dynamo MCP server is not running."); return; }
 
             RemoveAsk();
             _input.Clear();
@@ -759,21 +800,6 @@ namespace DynamoMCP
             if (modeNote != null) prompt = modeNote + "\n\n" + prompt;
 
             string dir = ChatFolder();
-            string mcp = Path.Combine(dir, "mcp.json");
-            // the access token goes in a header; the file sits in this user's own LOCALAPPDATA
-            File.WriteAllText(mcp, "{\"mcpServers\":{\"dynamo\":{\"type\":\"http\",\"url\":" + Json.Write(url) +
-                                   ",\"headers\":{\"Authorization\":" + Json.Write("Bearer " + Security.Token) + "}}}}", new UTF8Encoding(false));
-
-            var a = new StringBuilder();
-            a.Append("-p --output-format stream-json --verbose --include-partial-messages");
-            a.Append(" --model ").Append(_model);
-            a.Append(" --strict-mcp-config --mcp-config ").Append(Q(mcp));
-            a.Append(" --allowedTools mcp__dynamo");
-            a.Append(" --disallowedTools ").Append(Q("Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read,Glob,Grep,Task"));
-            a.Append(" --max-turns 60");
-            a.Append(" --append-system-prompt ").Append(Q(BuildSystemPrompt(_buildMode) + DynamoContext()));
-            if (!string.IsNullOrEmpty(_sessionId)) a.Append(" --resume ").Append(_sessionId);
-
             var psi = new ProcessStartInfo
             {
                 UseShellExecute = false,
@@ -785,31 +811,24 @@ namespace DynamoMCP
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = dir
             };
-            if (_fast) psi.EnvironmentVariables["MAX_THINKING_TOKENS"] = "1024";
-            // Load the Dynamo tools up front instead of making Claude search for them first (saves a round trip).
-            psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"] = "false";
-            // Claude Code on Windows needs Git's bash. Revit may have started before the setup added the portable copy,
-            // so pass its path explicitly when this process doesn't know it yet.
-            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH")))
+            if (_useCodex)
             {
-                string bash = Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH", EnvironmentVariableTarget.User);
-                string bundled = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DynamoMCP", "tools", "git", "bin", "bash.exe");
-                if (string.IsNullOrEmpty(bash) && File.Exists(bundled)) bash = bundled;
-                if (!string.IsNullOrEmpty(bash) && File.Exists(bash)) psi.EnvironmentVariables["CLAUDE_CODE_GIT_BASH_PATH"] = bash;
+                CodexCli.Configure(psi, url, _sessionId, _codexModel, Security.Token);
+                prompt = BuildSystemPrompt(_buildMode) + DynamoContext() + "\n\nUser request from the Dynamo chat:\n" + prompt;
             }
-            if (claude.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || claude.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+            else ConfigureClaude(psi, url);
+
+            if (cli.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || cli.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
             {
                 psi.FileName = "cmd.exe";
-                psi.Arguments = "/c \"" + Q(claude) + " " + a + "\"";
+                string cmdFlags = _useCodex ? "/d /s /c" : "/c";
+                psi.Arguments = cmdFlags + " \"" + Q(cli) + " " + psi.Arguments + "\"";
             }
-            else
-            {
-                psi.FileName = claude;
-                psi.Arguments = a.ToString();
-            }
+            else psi.FileName = cli;
 
             _gotDelta = false;
             _gotResult = false;
+            _codexError = null;
             _addedNodes = _addedWires = _removedNodes = _otherEdits = 0;
             _undoBefore = UndoDepth();
             _wsBefore = CurrentWorkspace();
@@ -820,20 +839,27 @@ namespace DynamoMCP
             {
                 if (e.Data != null) lock (err) err.AppendLine(e.Data);
             };
-            proc.Start();
+            try { proc.Start(); }
+            catch { proc.Dispose(); throw; }
             _proc = proc;
             SetBusy(true);
             _status.Text = "";
             ShowSpinner();
             proc.BeginErrorReadLine();
 
-            byte[] bytes = new UTF8Encoding(false).GetBytes(prompt);
-            proc.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
-            proc.StandardInput.BaseStream.Flush();
-            proc.StandardInput.Close();
-
             Task.Run(() =>
             {
+                var sendPrompt = Task.Run(() =>
+                {
+                    try
+                    {
+                        byte[] bytes = Encoding.UTF8.GetBytes(prompt);
+                        proc.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
+                        proc.StandardInput.BaseStream.Flush();
+                    }
+                    catch (IOException) { } // The process may exit before reading all of stdin.
+                    finally { proc.StandardInput.Close(); }
+                });
                 try
                 {
                     string line;
@@ -845,12 +871,44 @@ namespace DynamoMCP
                     proc.WaitForExit();
                 }
                 catch { }
+                try { sendPrompt.GetAwaiter().GetResult(); } catch { }
                 int code = -1;
                 try { code = proc.ExitCode; } catch { }
                 string errText;
                 lock (err) errText = err.ToString();
-                Dispatcher.BeginInvoke(new Action(() => Guard(() => Finished(runId, code, errText))));
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    proc.Dispose();
+                    Guard(() => Finished(runId, code, errText));
+                }));
             });
+        }
+
+        private void ConfigureClaude(ProcessStartInfo start, string url)
+        {
+            string mcp = Path.Combine(start.WorkingDirectory, "mcp.json");
+            File.WriteAllText(mcp, "{\"mcpServers\":{\"dynamo\":{\"type\":\"http\",\"url\":" + Json.Write(url) +
+                                   ",\"headers\":{\"Authorization\":" + Json.Write("Bearer " + Security.Token) + "}}}}", new UTF8Encoding(false));
+
+            var args = new StringBuilder("-p --output-format stream-json --verbose --include-partial-messages");
+            args.Append(" --model ").Append(_model);
+            args.Append(" --strict-mcp-config --mcp-config ").Append(Q(mcp));
+            args.Append(" --allowedTools mcp__dynamo");
+            args.Append(" --disallowedTools ").Append(Q("Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read,Glob,Grep,Task"));
+            args.Append(" --max-turns 60");
+            args.Append(" --append-system-prompt ").Append(Q(BuildSystemPrompt(_buildMode) + DynamoContext()));
+            if (!string.IsNullOrEmpty(_sessionId)) args.Append(" --resume ").Append(_sessionId);
+            start.Arguments = args.ToString();
+            if (_fast) start.EnvironmentVariables["MAX_THINKING_TOKENS"] = "1024";
+            start.EnvironmentVariables["ENABLE_TOOL_SEARCH"] = "false";
+            // Revit may have started before Setup added the bundled Git Bash to the user's environment.
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH")))
+            {
+                string bash = Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH", EnvironmentVariableTarget.User);
+                string bundled = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DynamoMCP", "tools", "git", "bin", "bash.exe");
+                if (string.IsNullOrEmpty(bash) && File.Exists(bundled)) bash = bundled;
+                if (!string.IsNullOrEmpty(bash) && File.Exists(bash)) start.EnvironmentVariables["CLAUDE_CODE_GIT_BASH_PATH"] = bash;
+            }
         }
 
         private void Cancel()
@@ -891,18 +949,19 @@ namespace DynamoMCP
             double secs = _clock.Elapsed.TotalSeconds;
             if (!_gotResult)
             {
-                string detail = (errText ?? "").Trim();
-                if (detail.IndexOf("No conversation found", StringComparison.OrdinalIgnoreCase) >= 0)
+                string detail = (_codexError ?? errText ?? "").Trim();
+                if (detail.IndexOf("No conversation found", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    (_useCodex && CodexCli.IsMissingSession(detail)))
                 {
                     _sessionId = null;
-                    AddNote("Claude Code no longer has that conversation stored. Send your message again to start fresh (the earlier messages stay on screen).");
-                    _status.Text = "Failed";
-                    SaveChat();
-                    return;
+                    AddNote(ProviderName + " no longer has that conversation stored. Send your message again to start a new session.");
                 }
-                AddError("Claude stopped without an answer (exit " + exitCode + ")." + (detail.Length > 0 ? "\n" + detail : ""));
-                string hint = ClaudeCli.Hint(detail);
-                if (hint.Length > 0) AddNote(hint);
+                else
+                {
+                    AddError(ProviderName + " stopped without an answer (exit " + exitCode + ")." + (detail.Length > 0 ? "\n" + detail : ""));
+                    string hint = _useCodex ? CodexCli.Hint(detail) : ClaudeCli.Hint(detail);
+                    if (hint.Length > 0) AddNote(hint);
+                }
                 _status.Text = "Failed";
                 ShowChangeCard();
                 SaveChat();
@@ -1423,7 +1482,7 @@ namespace DynamoMCP
             if (_replaying) return;
             if (_chatId == null)
             {
-                _chatId = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                _chatId = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N");
                 string t = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
                 _chatTitle = t.Length > 50 ? t.Substring(0, 50) + "..." : (t.Length > 0 ? t : "Chat");
             }
@@ -1449,10 +1508,12 @@ namespace DynamoMCP
                 {
                     ["id"] = _chatId,
                     ["title"] = _chatTitle ?? "Chat",
+                    ["provider"] = _useCodex ? "codex" : "claude",
                     ["session_id"] = _sessionId ?? "",
                     ["updated"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                     ["messages"] = _msgs
                 };
+                if (_useCodex && _codexModel != null) d["model"] = _codexModel;
                 string dir = HistoryDir();
                 File.WriteAllText(Path.Combine(dir, "chat-" + _chatId + ".json"), Json.Write(d), new UTF8Encoding(false));
                 // keep the 30 most recent chats
@@ -1546,6 +1607,9 @@ namespace DynamoMCP
             }
 
             ResetChatState();
+            string savedModel = S(d, "model");
+            _codexModel = savedModel != null && CodexCli.Models.ContainsKey(savedModel) ? savedModel : null;
+            SetProvider(S(d, "provider") == "codex");
             _chatId = S(d, "id");
             _chatTitle = S(d, "title");
             string sid = S(d, "session_id");
@@ -1573,7 +1637,7 @@ namespace DynamoMCP
             finally { _replaying = false; }
             _msgs.Clear();
             _msgs.AddRange(loaded);
-            if (_sessionId == null) AddNote("This chat has no saved Claude session, so your next message starts fresh.");
+            if (_sessionId == null) AddNote("This chat has no saved " + ProviderName + " session, so your next message starts a new session.");
             _status.Text = "";
             _input.Focus();
         }
@@ -1665,6 +1729,7 @@ namespace DynamoMCP
             Dictionary<string, object> o = null;
             try { o = Json.Parse(line) as Dictionary<string, object>; } catch { }
             if (o == null) return;
+            if (_useCodex) { HandleCodexEvent(o); return; }
             string type = S(o, "type");
 
             if (type == "system")
@@ -1731,6 +1796,51 @@ namespace DynamoMCP
                     string hint = ClaudeCli.Hint(r);
                     if (hint.Length > 0) AddNote(hint);
                 }
+            }
+        }
+
+        private void HandleCodexEvent(Dictionary<string, object> ev)
+        {
+            string type = S(ev, "type");
+            switch (type)
+            {
+                case "thread.started":
+                    if (Guid.TryParse(S(ev, "thread_id"), out Guid id)) _sessionId = id.ToString("D");
+                    return;
+                case "turn.started":
+                    _phase = "Thinking";
+                    return;
+                case "turn.completed":
+                    _gotResult = true;
+                    HideSpinner();
+                    TryShowAsk();
+                    return;
+                case "turn.failed":
+                    _codexError = S(G(ev, "error") as Dictionary<string, object>, "message") ?? _codexError;
+                    return;
+                case "error":
+                    _codexError = S(ev, "message") ?? _codexError;
+                    return;
+            }
+
+            var item = G(ev, "item") as Dictionary<string, object>;
+            string itemType = S(item, "type");
+            if (type == "item.completed" && itemType == "agent_message")
+            {
+                FlushAssistant();
+                _cur = null;
+                AppendText(S(item, "text"), false);
+            }
+            else if (itemType == "mcp_tool_call" && S(item, "server") == "dynamo")
+            {
+                string tool = S(item, "tool");
+                if (type == "item.started") _phase = "Using " + tool;
+                if (type != "item.completed") return;
+
+                var input = G(item, "arguments") as Dictionary<string, object>;
+                if (S(item, "status") == "completed") CountChange(tool, input);
+                AddStep(DescribeTool(tool, input));
+                _phase = "Thinking";
             }
         }
 

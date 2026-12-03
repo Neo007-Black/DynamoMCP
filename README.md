@@ -2,7 +2,7 @@
 
 **Created By TayZar**
 
-Let AI read, build and edit the Dynamo graph that's open on your screen: chat with Claude right inside Dynamo.
+Use Claude Code or Codex CLI inside Dynamo to read, build, and edit the graph open on your screen.
 Revit 2027.3 and later include Autodesk's own Dynamo MCP; this brings the same kind of
 tools to older versions.
 
@@ -16,25 +16,25 @@ tools to older versions.
 4. **Choose your options** in the window:
    - **Install into these Dynamo versions**: every supported Dynamo on your PC is listed and ticked.
    - **Script library**: leave the included guidance library ticked; optionally add a folder of your own `.dyn` scripts.
-   - **Claude chat inside Dynamo**: Git for Windows is included and added if missing, and Claude Code is installed from claude.ai; **Sign in to Claude** and **Test sign-in** handle the one-time login.
+   - **Chat inside Dynamo**: Setup can install Claude Code and Git for Windows. For Codex, use **Check Codex sign-in** after installing Codex CLI and signing in.
+   - **TYRO for Codex**: Optionally install the included skill for building pyRevit tools and Dynamo Python nodes. Setup preserves an existing TYRO skill.
 5. Click **Install** and wait for "Dynamo MCP is installed."
 6. **Open Revit and start Dynamo.** You'll find the **Dynamo MCP** menu under *Extensions*
    (in Dynamo 2.x it's under *View*).
 
 To change options or uninstall later, run the Setup.exe again and click **Uninstall**.
 
-## Chat with Claude inside Dynamo
+## Chat inside Dynamo
 
 1. In the installer, leave **Set up Claude chat** ticked. If Git for Windows or Claude Code is missing, the setup
    adds it for you (Git comes inside the Setup.exe; Claude Code is downloaded from claude.ai).
 2. When it asks, click **Sign in now** and log in once in the browser with your own paid Claude account
    (choose *Claude account with subscription*, then type `/exit`).
-3. In Dynamo: **Dynamo MCP → Open Claude chat...** and ask, for example:
-   *"Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each."*
+For Codex, [install Codex CLI](https://developers.openai.com/codex/cli), then run `codex login` in a terminal.
 
-In the chat you can pick the model, choose **Build with** (Auto, Nodes only or Python node), attach your selected
-nodes, copy messages and code, undo a reply's changes, and reopen earlier chats from History.
-Dynamo MCP never sees or stores your Claude login.
+In Dynamo, open **Dynamo MCP → Open chat...** and choose a model. The **Codex CLI** submenu lists numbered GPT versions and **Default**. Model availability depends on your Codex account and CLI version. Chats keep their provider and Codex model selection in **History**.
+
+Choose **Build with** (Auto, Nodes only, or Python node), attach your selected nodes, or undo a reply's changes from the chat. If you installed TYRO, use `$tyro` in Codex to start the workflow.
 
 ## Supported versions
 

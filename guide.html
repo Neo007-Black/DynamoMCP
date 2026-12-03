@@ -129,7 +129,7 @@
   </ol>
   <div class="group">Make it yours</div>
   <ol>
-    <li><a href="#chat">Claude chat inside Dynamo</a></li>
+    <li><a href="#chat">Chat inside Dynamo</a></li>
     <li><a href="#rules">Rules</a></li>
     <li><a href="#knowledge">Your own scripts</a></li>
   </ol>
@@ -151,7 +151,7 @@
     <span class="chip">Revit 2020–2026</span>
     <span class="chip">Dynamo 2.x and 3.x</span>
     <span class="chip">Windows</span>
-    <span class="chip">Claude chat inside Dynamo</span>
+    <span class="chip">Claude Code and Codex CLI</span>
     <span class="chip">Free, MIT licence</span>
   </div>
 </header>
@@ -186,7 +186,7 @@
       <ul>
         <li><em>Install into these Dynamo versions.</em> Every Dynamo 2.x and 3.x on your PC is listed and ticked.</li>
         <li><em>Script library.</em> Leave the included guidance library ticked. You can also click <span class="kbd">Browse…</span> to add a folder of your own .dyn scripts.</li>
-        <li><em>Claude chat inside Dynamo.</em> Shows whether Claude Code and Git for Windows are found. Click <span class="kbd">Test sign-in</span> to check your Claude login (optional).</li>
+        <li><em>Chat inside Dynamo.</em> Check your Claude Code or Codex CLI sign-in. Setup can also install the optional TYRO skill for Codex.</li>
       </ul>
     </li>
   </ol>
@@ -210,7 +210,7 @@
 
 <section id="try">
   <h2><span class="num">3</span> Try it</h2>
-  <p class="lead">In Dynamo choose <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open Claude chat…</span> and ask things like these.</p>
+  <p class="lead">In Dynamo choose <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open chat…</span> and ask things like these.</p>
   <div class="prompt">What's on my graph right now?</div>
   <div class="prompt">Make a 5 × 5 grid of points 1000 mm apart and put a circle of radius 200 at each.</div>
   <div class="prompt">Get all walls in the model and list their type names and lengths.</div>
@@ -219,13 +219,13 @@
 </section>
 
 <section id="chat">
-  <h2>Claude chat inside Dynamo</h2>
-  <p class="lead">Chat with Claude in a window inside Dynamo. It uses your own Claude account, so no API key is needed.</p>
-  <h3>What you need</h3>
+  <h2>Chat inside Dynamo</h2>
+  <p class="lead">Choose Claude Code or Codex CLI to work on the open graph from Dynamo's chat window.</p>
+  <h3>Claude Code setup</h3>
   <ul>
     <li><strong>A paid Claude plan</strong>: Pro, Max, Team or Enterprise.</li>
     <li><strong>Git for Windows</strong> from <a href="https://git-scm.com/download/win">git-scm.com</a>, installed with the default options.</li>
-    <li><strong>Claude Code</strong>, installed and signed in once (below). The setup window shows whether it's found, and <span class="kbd">Test sign-in</span> checks your login.</li>
+    <li><strong>Claude Code</strong>, installed and signed in once (below). The setup window shows whether it's found, and <span class="kbd">Test Claude sign-in</span> sends a short test request.</li>
   </ul>
   <h3>Install and sign in (once per computer)</h3>
   <ol>
@@ -235,16 +235,18 @@
     <li>A browser opens. Choose <strong>Claude account with subscription</strong> and sign in with the account you use on claude.ai.</li>
     <li>Back in PowerShell, type <code>/exit</code>.</li>
   </ol>
-  <div class="note">Dynamo MCP never sees or stores your login. The chat only starts Claude Code, which signs in by itself. Each person signs in with their own account; never share yours.</div>
+  <h3>Codex CLI setup</h3>
+  <p><a href="https://developers.openai.com/codex/cli">Install Codex CLI</a>, then run <code>codex login</code> in a terminal. The setup window can check your sign-in. In the chat's model menu, open <strong>Codex CLI</strong> and select <strong>Default</strong> or a GPT model by version. The panel connects to the running Dynamo MCP server. Model availability depends on your Codex account and CLI version.</p>
+  <p>For help building pyRevit tools and Dynamo Python nodes in Codex, select <strong>Install the TYRO skill for Codex</strong> in Setup, then use <code>$tyro</code> in Codex. Setup preserves an existing TYRO installation.</p>
   <h3>Use it</h3>
   <ul>
-    <li>In Dynamo: <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open Claude chat…</span></li>
+    <li>In Dynamo, open <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open chat…</span>.</li>
     <li><strong>Enter</strong> sends, <strong>Shift+Enter</strong> adds a line. <span class="kbd">Stop</span> cancels; use Dynamo's Undo for any changes you don't want.</li>
-    <li><strong>Model</strong>: Sonnet (default, balanced), Opus (most capable, slowest), Haiku (fastest). <strong>Fast</strong> makes Claude think less before answering.</li>
+    <li>The model menu offers Sonnet (default), Opus, Haiku, and Codex CLI. <strong>Fast</strong> is available for Claude models. Switching providers starts a fresh chat.</li>
     <li><strong>Build with</strong>: <em>Auto</em> follows your rules (built-in nodes, then a package, then Python), <em>Nodes only</em> never adds Python, <em>Python node</em> writes the logic in one Python Script node.</li>
     <li><span class="kbd">Use selection</span> sends the nodes you selected with your next message.</li>
-    <li><span class="kbd">History</span> reopens earlier chats (the last 30 are kept in <code>%LOCALAPPDATA%\DynamoMCP\chat\history</code>).</li>
-    <li>If your request is unclear, Claude asks back with option buttons. Click one or type your own answer.</li>
+    <li><span class="kbd">History</span> reopens earlier chats with their provider and Codex model selection (the last 30 are kept in <code>%LOCALAPPDATA%\DynamoMCP\chat\history</code>).</li>
+    <li>If the chat asks a question with option buttons, click one or type your own answer.</li>
   </ul>
   <div class="note">The chat uses your plan's allowance for Claude Code, shared with your other Claude use. If you see a usage-limit message, wait a while or switch to Haiku. If it says you're signed out, run <code>claude</code> then <code>/login</code>.</div>
 </section>
