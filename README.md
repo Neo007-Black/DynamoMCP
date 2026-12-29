@@ -32,7 +32,7 @@ To change options or uninstall later, run the Setup.exe again and click **Uninst
    (choose *Claude account with subscription*, then type `/exit`).
 For Codex, [install Codex CLI](https://developers.openai.com/codex/cli), then run `codex login` in a terminal.
 
-For Antigravity, [install Antigravity CLI](https://antigravity.google/docs/cli/) 1.5.26 or later, then run `agy login` in a terminal. Choose **Antigravity CLI** in Dynamo's model picker. It uses the account's default model and connects to the running Dynamo MCP server for the current chat.
+For Antigravity, [install Antigravity CLI](https://antigravity.google/docs/cli/) 1.5.26 or later, then run `agy login` in a terminal. Choose **Antigravity CLI** in Dynamo's model picker. Choose Default or an available model. The CLI uses your account and connects to the running Dynamo MCP server for the current chat.
 
 In Dynamo, open **Dynamo MCP → Open chat...** and choose a model. The **Codex CLI** submenu lists numbered GPT versions and **Default**. Model availability depends on your Codex account and CLI version. Chats keep their provider and Codex model selection in **History**.
 
