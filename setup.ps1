@@ -114,7 +114,7 @@ try {
 Say ""
 Say "All done." "Green"
 Say "  1. Open Revit and start Dynamo. Look for 'Dynamo MCP' under Extensions (or View in older Dynamo)."
-Say "  2. Open Dynamo MCP > Open chat... and choose a Claude Code or Codex CLI model."
+Say "  2. Open Dynamo MCP > Open chat... and choose Claude Code, Codex CLI, or Antigravity CLI."
 Say ""
 $guide = Join-Path $here "guide.html"
 if ((Test-Path $guide) -and (Ask "Open the step-by-step guide?")) { Start-Process $guide }

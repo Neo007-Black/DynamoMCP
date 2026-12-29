@@ -418,7 +418,7 @@ $btnInstall.Add_Click({
         Log ""
         Log "All done. Open Revit and start Dynamo."
         Log "In Dynamo look for the 'Dynamo MCP' menu (Extensions, or View in older versions)."
-        Log "Chat: Dynamo MCP > Open chat... then choose a Claude Code or Codex CLI model."
+        Log "Chat: Dynamo MCP > Open chat... then choose Claude Code, Codex CLI, or Antigravity CLI."
         Refresh-Versions
         $c = $null
         try { $c = Refresh-Chat } catch { }

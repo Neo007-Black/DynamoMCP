@@ -36,7 +36,7 @@ namespace DynamoMCP
 
         public static void Configure(ProcessStartInfo start, string url, string sessionId, string model, string accessToken)
         {
-            // The prompt goes through stdin. Only known model IDs, a local URL, and a UUID go on the command line.
+            // The prompt goes through stdin. Only validated model IDs, a local URL, and a UUID go on the command line.
             var endpoint = new Uri(url);
             if (endpoint.Scheme != Uri.UriSchemeHttp || !endpoint.IsLoopback || endpoint.AbsolutePath != "/mcp")
                 throw new ArgumentException("Expected a local Dynamo MCP URL.", nameof(url));
@@ -51,7 +51,7 @@ namespace DynamoMCP
             start.EnvironmentVariables[AccessTokenVariable] = accessToken;
             bool resume = Guid.TryParse(sessionId, out Guid id);
             if (resume) args += " resume";
-            if (model != null && Models.ContainsKey(model)) args += " --model " + model;
+            if (model != null && ModelCatalog.Safe(model)) args += " --model " + model;
             if (resume) args += " " + id.ToString("D");
             start.Arguments = args + " -";
         }

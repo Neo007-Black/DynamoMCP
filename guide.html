@@ -151,7 +151,7 @@
     <span class="chip">Revit 2020–2026</span>
     <span class="chip">Dynamo 2.x and 3.x</span>
     <span class="chip">Windows</span>
-    <span class="chip">Claude Code and Codex CLI</span>
+    <span class="chip">Claude Code, Codex CLI, and Antigravity CLI</span>
     <span class="chip">Free, MIT licence</span>
   </div>
 </header>
@@ -220,7 +220,7 @@
 
 <section id="chat">
   <h2>Chat inside Dynamo</h2>
-  <p class="lead">Choose Claude Code or Codex CLI to work on the open graph from Dynamo's chat window.</p>
+  <p class="lead">Choose Claude Code, Codex CLI, or Antigravity CLI to work on the open graph from Dynamo's chat window.</p>
   <h3>Claude Code setup</h3>
   <ul>
     <li><strong>A paid Claude plan</strong>: Pro, Max, Team or Enterprise.</li>
@@ -238,11 +238,13 @@
   <h3>Codex CLI setup</h3>
   <p><a href="https://developers.openai.com/codex/cli">Install Codex CLI</a>, then run <code>codex login</code> in a terminal. The setup window can check your sign-in. In the chat's model menu, open <strong>Codex CLI</strong> and select <strong>Default</strong> or a GPT model by version. The panel connects to the running Dynamo MCP server. Model availability depends on your Codex account and CLI version.</p>
   <p>For help building pyRevit tools and Dynamo Python nodes in Codex, select <strong>Install the TYRO skill for Codex</strong> in Setup, then use <code>$tyro</code> in Codex. Setup preserves an existing TYRO installation.</p>
+  <h3>Antigravity CLI setup</h3>
+  <p><a href="https://antigravity.google/docs/cli/">Install Antigravity CLI</a> 1.5.26 or later, run <code>agy login</code> in a terminal, and choose <strong>Antigravity CLI</strong> in the model picker. Dynamo Chat uses your default Antigravity model and connects it to the running Dynamo MCP server.</p>
   <h3>Use it</h3>
   <ul>
     <li>In Dynamo, open <span class="kbd">Dynamo MCP</span> → <span class="kbd">Open chat…</span>.</li>
     <li><strong>Enter</strong> sends, <strong>Shift+Enter</strong> adds a line. <span class="kbd">Stop</span> cancels; use Dynamo's Undo for any changes you don't want.</li>
-    <li>The model menu offers Sonnet (default), Opus, Haiku, and Codex CLI. <strong>Fast</strong> is available for Claude models. Switching providers starts a fresh chat.</li>
+    <li>The model menu offers Sonnet (default), Opus, Haiku, Codex CLI, and Antigravity CLI. <strong>Fast</strong> is available for Claude models. Switching providers starts a fresh chat.</li>
     <li><strong>Build with</strong>: <em>Auto</em> follows your rules (built-in nodes, then a package, then Python), <em>Nodes only</em> never adds Python, <em>Python node</em> writes the logic in one Python Script node.</li>
     <li><span class="kbd">Use selection</span> sends the nodes you selected with your next message.</li>
     <li><span class="kbd">History</span> reopens earlier chats with their provider and Codex model selection (the last 30 are kept in <code>%LOCALAPPDATA%\DynamoMCP\chat\history</code>).</li>
