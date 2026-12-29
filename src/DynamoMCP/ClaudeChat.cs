@@ -151,9 +151,15 @@ namespace DynamoMCP
         private UpdateInfo _update;
 
         private string _model = "sonnet";
-        private string _codexModel;
-        private bool _useCodex;
-        private string ProviderName => _useCodex ? "Codex CLI" : "Claude Code";
+        private string _modelLabel = "Sonnet";
+        private enum ChatProvider { Claude, Codex, Antigravity }
+        private ChatProvider _provider;
+        private string ProviderName => _provider switch
+        {
+            ChatProvider.Codex => "Codex CLI",
+            ChatProvider.Antigravity => "Antigravity CLI",
+            _ => "Claude Code"
+        };
         private string _buildMode = "auto";
         private bool _fast = true;
 
@@ -164,7 +170,9 @@ namespace DynamoMCP
         private StackPanel _curBubble;
         private bool _gotDelta;
         private bool _gotResult;
-        private string _codexError;
+        private string _cliError;
+        private readonly Dictionary<string, (string Name, Dictionary<string, object> Arguments)> _antigravityTools =
+            new Dictionary<string, (string, Dictionary<string, object>)>();
         private bool _closeForGood;
         private readonly Stopwatch _clock = new Stopwatch();
 
@@ -321,7 +329,7 @@ namespace DynamoMCP
             DockPanel.SetDock(_historyBtn, Dock.Right);
             header.Children.Add(_historyBtn);
             _modelChip = Chip(null, "Sonnet", true, out _modelText);
-            _modelChip.ToolTip = "Choose a Claude model or Codex CLI";
+            _modelChip.ToolTip = "Choose Claude Code, Codex CLI, or Antigravity CLI";
             _modelChip.VerticalAlignment = VerticalAlignment.Center;
             Clickable(_modelChip, ShowModelMenu, ChipBrush, ChipHover);
             DockPanel.SetDock(_modelChip, Dock.Right);
@@ -446,48 +454,73 @@ namespace DynamoMCP
         {
             if (_proc != null) return;
             var menu = new ContextMenu();
-            foreach (var m in new[] { new[] { "sonnet", "Sonnet", "balanced (default)" }, new[] { "opus", "Opus", "most capable, slowest" }, new[] { "haiku", "Haiku", "fastest" } })
-            {
-                string tag = m[0], name = m[1];
-                var mi = new MenuItem { Header = name + "  -  " + m[2], IsCheckable = true, IsChecked = !_useCodex && _model == tag };
-                mi.Click += (s, e) => SelectModel(false, tag);
-                menu.Items.Add(mi);
-            }
-            menu.Items.Add(new Separator());
-            var codex = new MenuItem { Header = "Codex CLI" };
-            codex.Items.Add(CodexModelItem(null, "Default"));
-            foreach (var model in CodexCli.Models)
-                codex.Items.Add(CodexModelItem(model.Key, model.Value));
-            menu.Items.Add(codex);
+            AddProvider(menu, ChatProvider.Claude, "Claude Code");
+            AddProvider(menu, ChatProvider.Codex, "Codex CLI");
+            AddProvider(menu, ChatProvider.Antigravity, "Antigravity CLI");
             menu.PlacementTarget = _modelChip;
             menu.IsOpen = true;
         }
 
-        private MenuItem CodexModelItem(string id, string label)
+        private void AddProvider(ContextMenu menu, ChatProvider provider, string title)
         {
-            var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = _useCodex && _codexModel == id };
-            item.Click += (s, e) => SelectModel(true, id);
-            return item;
+            var group = new MenuItem { Header = title, FontWeight = provider == _provider ? FontWeights.Bold : FontWeights.Normal };
+            menu.Items.Add(group);
+            void Add(string id, string label)
+            {
+                var item = new MenuItem { Header = label, ToolTip = id, FontWeight = FontWeights.Normal,
+                    IsCheckable = true, IsChecked = provider == _provider && id == _model };
+                item.Click += (s, e) =>
+                {
+                    if (_proc != null) return;
+                    if (_msgs.Count > 0 && (_provider != provider ||
+                        (provider == ChatProvider.Antigravity && id == null && _model != null))) NewChat();
+                    _model = id;
+                    _modelLabel = id == null ? null : label;
+                    SetProvider(provider);
+                    SaveChat();
+                };
+                group.Items.Add(item);
+            }
+            Add(null, "Default");
+            var status = new MenuItem { Header = "Loading models...", IsEnabled = false };
+            group.Items.Add(status);
+            bool started = false;
+            group.SubmenuOpened += async (sender, args) =>
+            {
+                if (started) return;
+                started = true;
+                Dictionary<string,string> models = null;
+                try
+                {
+                    models = await Task.Run(() => provider == ChatProvider.Codex
+                        ? ModelCatalog.Codex() : ModelCatalog.Discover(provider == ChatProvider.Claude));
+                }
+                catch (Exception) { /* An offline or unsigned CLI may have no catalog. */ }
+                if (models == null || models.Count == 0)
+                {
+                    status.Header = provider == ChatProvider.Antigravity ? "Check agy login and version (1.5.26+)"
+                        : provider == ChatProvider.Codex ? "Cache unavailable - built-in list" : "CLI unavailable - aliases";
+                    models = provider == ChatProvider.Codex ? CodexCli.Models.ToDictionary(x => x.Key, x => x.Value)
+                        : new Dictionary<string,string>();
+                    if (provider == ChatProvider.Claude)
+                        foreach (var alias in new[] { "Sonnet", "Opus", "Haiku", "Fable", "Opusplan" })
+                            models[alias.ToLowerInvariant()] = alias;
+                }
+                else group.Items.Remove(status);
+                foreach (var pair in models) Add(pair.Key, pair.Value);
+                if (_provider == provider && _model != null && !models.ContainsKey(_model))
+                    group.Items.Add(new MenuItem { Header = _modelLabel + " (saved, unavailable)", IsEnabled = false });
+            };
         }
 
-        private void SelectModel(bool useCodex, string model)
+        private void SetProvider(ChatProvider provider)
         {
-            if (_proc != null) return;
-            if (_useCodex != useCodex && _msgs.Count > 0) NewChat();
-            if (useCodex) _codexModel = model;
-            else _model = model;
-            SetProvider(useCodex);
-            if (useCodex) SaveChat();
-        }
-
-        private void SetProvider(bool useCodex)
-        {
-            _useCodex = useCodex;
-            if (useCodex)
-                _modelText.Text = _codexModel != null && CodexCli.Models.TryGetValue(_codexModel, out string label) ? label : "Codex CLI";
-            else
-                _modelText.Text = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(_model);
-            _fastChip.Visibility = useCodex ? Visibility.Collapsed : Visibility.Visible;
+            _provider = provider;
+            _modelText.Text = _modelLabel ?? ProviderName;
+            _modelText.MaxWidth = 145;
+            _modelText.TextTrimming = TextTrimming.CharacterEllipsis;
+            _modelChip.ToolTip = ProviderName + " - " + (_model ?? "Default");
+            _fastChip.Visibility = provider == ChatProvider.Claude ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ShowBuildMenu()
@@ -778,8 +811,23 @@ namespace DynamoMCP
             string text = _input.Text.Trim();
             if (text.Length == 0) return;
 
-            string cli = _useCodex ? CodexCli.Find() : ClaudeCli.Find();
-            if (cli == null) { AddError(_useCodex ? CodexCli.InstallHelp : ClaudeCli.InstallHelp); return; }
+            var provider = _provider;
+            string cli = provider switch
+            {
+                ChatProvider.Codex => CodexCli.Find(),
+                ChatProvider.Antigravity => AntigravityCli.Find(),
+                _ => ClaudeCli.Find()
+            };
+            if (cli == null)
+            {
+                AddError(provider switch
+                {
+                    ChatProvider.Codex => CodexCli.InstallHelp,
+                    ChatProvider.Antigravity => AntigravityCli.InstallHelp,
+                    _ => ClaudeCli.InstallHelp
+                });
+                return;
+            }
             string url = null;
             try { url = _serverUrl(); } catch { }
             if (string.IsNullOrEmpty(url)) { AddError("The Dynamo MCP server is not running."); return; }
@@ -800,6 +848,11 @@ namespace DynamoMCP
             if (modeNote != null) prompt = modeNote + "\n\n" + prompt;
 
             string dir = ChatFolder();
+            if (provider == ChatProvider.Antigravity)
+            {
+                dir = Path.Combine(dir, "antigravity");
+                Directory.CreateDirectory(dir);
+            }
             var psi = new ProcessStartInfo
             {
                 UseShellExecute = false,
@@ -811,24 +864,37 @@ namespace DynamoMCP
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = dir
             };
-            if (_useCodex)
+            string antigravityInstructions = null;
+            string accessToken = null;
+            string sessionId = _sessionId;
+            if (provider == ChatProvider.Codex)
             {
-                CodexCli.Configure(psi, url, _sessionId, _codexModel, Security.Token);
+                CodexCli.Configure(psi, url, _sessionId, _model, Security.Token);
                 prompt = BuildSystemPrompt(_buildMode) + DynamoContext() + "\n\nUser request from the Dynamo chat:\n" + prompt;
+            }
+            else if (provider == ChatProvider.Antigravity)
+            {
+                psi.Arguments = AntigravityCli.Arguments;
+                accessToken = Security.Token;
+                antigravityInstructions = BuildSystemPrompt(_buildMode) + DynamoContext() +
+                    " Use only the dynamo_chat MCP tools for Dynamo work. If those tools are unavailable, say so.";
+                // Include current rules each turn even when Antigravity retains the session's initial instructions.
+                prompt = antigravityInstructions + "\n\nUser request from the Dynamo chat:\n" + prompt;
             }
             else ConfigureClaude(psi, url);
 
             if (cli.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || cli.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
             {
                 psi.FileName = "cmd.exe";
-                string cmdFlags = _useCodex ? "/d /s /c" : "/c";
+                string cmdFlags = provider == ChatProvider.Claude ? "/c" : "/d /s /c";
                 psi.Arguments = cmdFlags + " \"" + Q(cli) + " " + psi.Arguments + "\"";
             }
             else psi.FileName = cli;
 
             _gotDelta = false;
             _gotResult = false;
-            _codexError = null;
+            _cliError = null;
+            _antigravityTools.Clear();
             _addedNodes = _addedWires = _removedNodes = _otherEdits = 0;
             _undoBefore = UndoDepth();
             _wsBefore = CurrentWorkspace();
@@ -849,6 +915,11 @@ namespace DynamoMCP
 
             Task.Run(() =>
             {
+                if (provider == ChatProvider.Antigravity)
+                {
+                    RunAntigravity(proc, runId, dir, url, accessToken, sessionId, antigravityInstructions, prompt, err);
+                    return;
+                }
                 var sendPrompt = Task.Run(() =>
                 {
                     try
@@ -884,6 +955,49 @@ namespace DynamoMCP
             });
         }
 
+        private void RunAntigravity(Process proc, int runId, string dir, string url, string token, string sessionId,
+            string instructions, string prompt, StringBuilder stderr)
+        {
+            string error = null;
+            try
+            {
+                // Use BOM-free UTF-8 for ACP framing on both Dynamo target frameworks.
+                using (var writer = new StreamWriter(proc.StandardInput.BaseStream, new UTF8Encoding(false)))
+                {
+                    writer.NewLine = "\n";
+                    var client = new AntigravityCli(proc.StandardOutput, writer);
+                    client.RunTurn(dir, url, token, sessionId, instructions, prompt,
+                        id => Post(() => _sessionId = id), change => Post(() => HandleAntigravityUpdate(change)), _model);
+                }
+                Post(() => { _gotResult = true; TryShowAsk(); });
+            }
+            catch (Exception ex) { error = ex.Message; }
+
+            int exit = -1;
+            try
+            {
+                if (proc.WaitForExit(5000)) { proc.WaitForExit(); exit = proc.ExitCode; }
+                else KillTree(proc);
+            }
+            catch { }
+            finally { proc.Dispose(); }
+            lock (stderr)
+            {
+                if (error == null || error.StartsWith("Antigravity closed its connection", StringComparison.Ordinal))
+                {
+                    string detail = stderr.ToString().Trim();
+                    if (detail.Length > 0) error = (error == null ? "" : error + "\n") + detail;
+                }
+            }
+            if (!string.IsNullOrEmpty(token)) error = error?.Replace(token, "[redacted]");
+            Post(() => Finished(runId, exit, error));
+
+            void Post(Action action)
+            {
+                Dispatcher.BeginInvoke(new Action(() => { if (runId == _runId) Guard(action); }));
+            }
+        }
+
         private void ConfigureClaude(ProcessStartInfo start, string url)
         {
             string mcp = Path.Combine(start.WorkingDirectory, "mcp.json");
@@ -891,7 +1005,7 @@ namespace DynamoMCP
                                    ",\"headers\":{\"Authorization\":" + Json.Write("Bearer " + Security.Token) + "}}}}", new UTF8Encoding(false));
 
             var args = new StringBuilder("-p --output-format stream-json --verbose --include-partial-messages");
-            args.Append(" --model ").Append(_model);
+            if (_model != null) args.Append(" --model ").Append(_model);
             args.Append(" --strict-mcp-config --mcp-config ").Append(Q(mcp));
             args.Append(" --allowedTools mcp__dynamo");
             args.Append(" --disallowedTools ").Append(Q("Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read,Glob,Grep,Task"));
@@ -949,9 +1063,10 @@ namespace DynamoMCP
             double secs = _clock.Elapsed.TotalSeconds;
             if (!_gotResult)
             {
-                string detail = (_codexError ?? errText ?? "").Trim();
+                string detail = (_cliError ?? errText ?? "").Trim();
                 if (detail.IndexOf("No conversation found", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    (_useCodex && CodexCli.IsMissingSession(detail)))
+                    (_provider == ChatProvider.Codex && CodexCli.IsMissingSession(detail)) ||
+                    (_provider == ChatProvider.Antigravity && AntigravityCli.IsMissingSession(detail)))
                 {
                     _sessionId = null;
                     AddNote(ProviderName + " no longer has that conversation stored. Send your message again to start a new session.");
@@ -959,7 +1074,12 @@ namespace DynamoMCP
                 else
                 {
                     AddError(ProviderName + " stopped without an answer (exit " + exitCode + ")." + (detail.Length > 0 ? "\n" + detail : ""));
-                    string hint = _useCodex ? CodexCli.Hint(detail) : ClaudeCli.Hint(detail);
+                    string hint = _provider switch
+                    {
+                        ChatProvider.Codex => CodexCli.Hint(detail),
+                        ChatProvider.Antigravity => AntigravityCli.Hint(detail),
+                        _ => ClaudeCli.Hint(detail)
+                    };
                     if (hint.Length > 0) AddNote(hint);
                 }
                 _status.Text = "Failed";
@@ -1508,12 +1628,12 @@ namespace DynamoMCP
                 {
                     ["id"] = _chatId,
                     ["title"] = _chatTitle ?? "Chat",
-                    ["provider"] = _useCodex ? "codex" : "claude",
+                    ["provider"] = _provider.ToString().ToLowerInvariant(),
                     ["session_id"] = _sessionId ?? "",
                     ["updated"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                     ["messages"] = _msgs
                 };
-                if (_useCodex && _codexModel != null) d["model"] = _codexModel;
+                if (_model != null) { d["model"] = _model; d["model_label"] = _modelLabel; }
                 string dir = HistoryDir();
                 File.WriteAllText(Path.Combine(dir, "chat-" + _chatId + ".json"), Json.Write(d), new UTF8Encoding(false));
                 // keep the 30 most recent chats
@@ -1608,8 +1728,14 @@ namespace DynamoMCP
 
             ResetChatState();
             string savedModel = S(d, "model");
-            _codexModel = savedModel != null && CodexCli.Models.ContainsKey(savedModel) ? savedModel : null;
-            SetProvider(S(d, "provider") == "codex");
+            _model = S(d, "provider") == "antigravity" || ModelCatalog.Safe(savedModel) ? savedModel : null;
+            _modelLabel = _model == null ? null : S(d, "model_label") ?? _model;
+            SetProvider(S(d, "provider") switch
+            {
+                "codex" => ChatProvider.Codex,
+                "antigravity" => ChatProvider.Antigravity,
+                _ => ChatProvider.Claude
+            });
             _chatId = S(d, "id");
             _chatTitle = S(d, "title");
             string sid = S(d, "session_id");
@@ -1729,7 +1855,7 @@ namespace DynamoMCP
             Dictionary<string, object> o = null;
             try { o = Json.Parse(line) as Dictionary<string, object>; } catch { }
             if (o == null) return;
-            if (_useCodex) { HandleCodexEvent(o); return; }
+            if (_provider == ChatProvider.Codex) { HandleCodexEvent(o); return; }
             string type = S(o, "type");
 
             if (type == "system")
@@ -1816,10 +1942,10 @@ namespace DynamoMCP
                     TryShowAsk();
                     return;
                 case "turn.failed":
-                    _codexError = S(G(ev, "error") as Dictionary<string, object>, "message") ?? _codexError;
+                    _cliError = S(G(ev, "error") as Dictionary<string, object>, "message") ?? _cliError;
                     return;
                 case "error":
-                    _codexError = S(ev, "message") ?? _codexError;
+                    _cliError = S(ev, "message") ?? _cliError;
                     return;
             }
 
@@ -1840,6 +1966,35 @@ namespace DynamoMCP
                 var input = G(item, "arguments") as Dictionary<string, object>;
                 if (S(item, "status") == "completed") CountChange(tool, input);
                 AddStep(DescribeTool(tool, input));
+                _phase = "Thinking";
+            }
+        }
+
+        private void HandleAntigravityUpdate(Dictionary<string, object> update)
+        {
+            string kind = S(update, "sessionUpdate");
+            if (kind == "agent_message_chunk")
+            {
+                var content = G(update, "content") as Dictionary<string, object>;
+                if (S(content, "type") == "text") AppendText(S(content, "text"), true);
+                return;
+            }
+            if (kind != "tool_call" && kind != "tool_call_update") return;
+
+            string id = S(update, "toolCallId");
+            if (id == null) return;
+            string name = AntigravityCli.DynamoTool(update, out var arguments);
+            if (name != null)
+            {
+                _antigravityTools[id] = (name, arguments);
+                _phase = "Using " + name;
+            }
+            string status = S(update, "status");
+            if ((status == "completed" || status == "failed") && _antigravityTools.TryGetValue(id, out var call))
+            {
+                _antigravityTools.Remove(id);
+                if (status == "completed") CountChange(call.Name, call.Arguments);
+                AddStep(DescribeTool(call.Name, call.Arguments));
                 _phase = "Thinking";
             }
         }

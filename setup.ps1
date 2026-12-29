@@ -27,7 +27,7 @@ function Wait-Closed([string[]]$names, [string]$what) {
 }
 
 Say ""
-Say "  Dynamo MCP 1.1.0" "Cyan"
+Say "  Dynamo MCP 1.2.0" "Cyan"
 Say "  Lets AI assistants (Claude, Codex, Cursor, VS Code) read and edit your Dynamo graphs." "Cyan"
 Say "  For Dynamo 2.x / 3.x = Revit 2020-2026 (and Revit 2019 with Dynamo 2.0)." "Cyan"
 Say "  Created By TayZar" "DarkCyan"
@@ -114,7 +114,7 @@ try {
 Say ""
 Say "All done." "Green"
 Say "  1. Open Revit and start Dynamo. Look for 'Dynamo MCP' under Extensions (or View in older Dynamo)."
-Say "  2. Open Dynamo MCP > Open chat... and choose a Claude Code or Codex CLI model."
+Say "  2. Open Dynamo MCP > Open chat... and choose Claude Code, Codex CLI, or Antigravity CLI."
 Say ""
 $guide = Join-Path $here "guide.html"
 if ((Test-Path $guide) -and (Ask "Open the step-by-step guide?")) { Start-Process $guide }
